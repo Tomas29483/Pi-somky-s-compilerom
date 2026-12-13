@@ -26,6 +26,8 @@ tokio-tungstenite = { version = "0.30", default-features = false, features = ["c
 x509-parser = "0.18"
 sha2 = "0.10"
 base64 = "0.22"
+# signature check of app updates (the format of the Tauri / minisign signer)
+minisign-verify = "0.2"
 url = "2"
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 log = "0.4"

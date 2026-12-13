@@ -165,3 +165,4 @@ pre.out.bad { color: #ff8f85; }
 .choice input { width: 1.1rem; height: 1.1rem; }
 .letter { font-weight: 600; }
 .fill { max-width: 40rem; }
+.card .version { margin: 0.6rem 0 0; text-align: center; }

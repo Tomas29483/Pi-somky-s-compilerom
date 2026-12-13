@@ -83,7 +83,24 @@ npm run tauri -w client -- build                            # NSIS installer wit
 
 The installer lands in `client/src-tauri/target/release/bundle/nsis/` and contains the
 offline WebView2 runtime installer, so it installs without internet. Install it on student
-laptops before the exam.
+laptops before the exam. It installs **per user** (into the student's profile, no admin
+rights), so the app can update itself; uninstall an older all-users install first.
+
+### Updating the student app from the Pi
+
+The app checks the Pi for a newer version on its login screen (never during an exam), downloads
+it over the pinned connection, checks its signature and restarts into it. To publish a version:
+
+```bash
+deploy/client-release.sh 0.2.0     # bumps the version, builds and signs the exe into client/release/
+deploy/pi/deploy.sh                # copies it to the Pi; laptops update at their next start
+```
+
+Updates are signed with a key kept on the computer that makes releases
+(`~/.config/pisomky/updater.key`, made by `npx tauri signer generate`; **back it up**). Its public
+half, `client/src-tauri/updater.pub`, is built into the app, so the app accepts no exe the key did
+not sign, even from the Pi. Losing the key means reinstalling the app on every laptop with a new
+`updater.pub`.
 
 A release build runs on its own Windows desktop (kiosk mode, like Safe Exam Browser): when it
 starts, the screen switches to a desktop with only the exam client on it, and quitting the

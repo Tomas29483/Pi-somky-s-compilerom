@@ -37,7 +37,7 @@
     "windows": {
       "webviewInstallMode": { "type": "offlineInstaller" },
       "nsis": {
-        "installMode": "perMachine",
+        "installMode": "currentUser",
         "languages": ["Slovak", "English"],
         "displayLanguageSelector": false
       }

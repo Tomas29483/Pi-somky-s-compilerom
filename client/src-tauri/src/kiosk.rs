@@ -10,6 +10,9 @@
 //! Ctrl+Alt+Del, UAC and the lock screen, which nothing can leave), and when the client exits or
 //! crashes it switches back to the normal desktop and closes the exam desktop.
 //!
+//! After an app update the client exits with `update::RESTART_EXIT_CODE`; the supervisor then
+//! starts the (new) exe again, which sets up a fresh exam desktop.
+//!
 //! Release builds always do this; debug builds only with `PISOMKY_KIOSK=1`.
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -145,6 +148,13 @@ pub fn launch() -> Option<i32> {
             std::thread::sleep(Duration::from_millis(250));
         }
         let _ = CloseDesktop(desk);
+        if code as i32 == crate::update::RESTART_EXIT_CODE {
+            // the exe on disk is the updated one now
+            match std::process::Command::new(&exe).args(std::env::args_os().skip(1)).spawn() {
+                Ok(_) => return Some(0),
+                Err(e) => log::error!("kiosk: restart after update: {e}"),
+            }
+        }
         Some(code as i32)
     }
 }

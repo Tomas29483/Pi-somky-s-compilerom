@@ -45,6 +45,9 @@
     },
     "submission": {
       "not_found": "Submission not found."
+    },
+    "update": {
+      "none": "No app version has been published."
     }
   },
   "session": {
@@ -454,7 +457,14 @@
       "confirm": "End and close",
       "ending": "Ending…"
     },
-    "phpHint": "no <?php tag needed"
+    "phpHint": "no <?php tag needed",
+    "update": {
+      "installing": "Updating the app to version {{version}}…",
+      "restarting": "The app was updated to version {{version}} and is restarting…",
+      "failed": "The update to version {{version}} failed. You can continue with the current version; tell your teacher.",
+      "notWritable": "The update to version {{version}} cannot be installed because the app is installed for all users. You can continue with the current version; tell your teacher.",
+      "version": "Version {{version}}"
+    }
   },
   "tests": {
     "testN": "Test {{n}}",

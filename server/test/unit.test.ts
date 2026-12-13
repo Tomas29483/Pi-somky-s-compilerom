@@ -106,3 +106,33 @@ test('student and teacher listeners serve only their own side', async () => {
   assert.equal(onExamNetwork('192.168.100.110', '192.168.10.10'), false);
   assert.equal(onExamNetwork('127.0.0.1', '192.168.10.10'), false);
 });
+
+test('student-app updates: latest version and download on the student side only', async () => {
+  const { mkdtemp, writeFile } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { createHash } = await import('node:crypto');
+  const { buildApp } = await import('../src/http/app.ts');
+  const { config } = await import('../src/config.ts');
+  const dir = await mkdtemp(join(tmpdir(), 'pisomky-release-'));
+  const deps = (d: string) => ({ config: { ...config, tls: false, uiDir: '/nonexistent', clientReleaseDir: d }, db: {}, jobs: {}, hub: {}, sessions: {} }) as never;
+
+  const empty = await buildApp(deps(dir), 'student');
+  assert.equal((await empty.inject({ url: '/api/client/latest' })).statusCode, 404);
+  await empty.close();
+
+  const exe = Buffer.from('MZ fake exe');
+  await writeFile(join(dir, 'pisomky-0.2.0.exe'), exe);
+  const sha256 = createHash('sha256').update(exe).digest('hex');
+  await writeFile(join(dir, 'latest.json'), JSON.stringify({ version: '0.2.0', file: '../../etc/pisomky-0.2.0.exe', size: exe.length, sha256, signature: 'c2ln' }));
+  const student = await buildApp(deps(dir), 'student');
+  const teacher = await buildApp(deps(dir), 'teacher');
+  const l = await student.inject({ url: '/api/client/latest' });
+  assert.equal(l.statusCode, 200);
+  assert.deepEqual(l.json(), { version: '0.2.0', size: exe.length, sha256, signature: 'c2ln' });
+  const d = await student.inject({ url: '/api/client/download' });
+  assert.equal(d.statusCode, 200);
+  assert.deepEqual(d.rawPayload, exe); // the file name is reduced to its base name: no path escape
+  assert.equal((await teacher.inject({ url: '/api/client/latest' })).statusCode, 404);
+  await Promise.all([student.close(), teacher.close()]);
+});

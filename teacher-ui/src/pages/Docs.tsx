@@ -233,6 +233,7 @@ function sk(): Section[] {
           <li>Aplikácia beží na vlastnej ploche cez celú obrazovku. Klávesové skratky na prepínanie okien (Win, Alt+Tab, …) sú zablokované a zaznamenané.</li>
           <li>Hore je zadanie, vpravo hore šípky medzi úlohami (← 2/5 →). Pod editorom sú testy, vpravo konzola: výstup, pod ním vstup programu a tlačidlá Spustiť a Odovzdať.</li>
           <li><strong>Ukončiť písomku</strong>: žiak môže písomku kedykoľvek ukončiť. Po upozornení sa ohodnotí kód, ktorý má práve v editoroch, aplikácia sa zavrie a znova sa prihlásiť nemôže. Ak to urobil omylom, v priebehu písomky klikni pri jeho mene na „Povoliť znova“.</li>
+          <li><strong>Aktualizácie</strong>: novú verziu aplikácie stačí nahrať na server. Aplikácia si ju pri spustení stiahne a nainštaluje sama, ešte na prihlasovacej obrazovke (nikdy nie počas písomky). Verzia je napísaná pod tlačidlom Prihlásiť sa. Aplikácia prijme len verziu podpísanú kľúčom vývojára, nie hocijaký program zo siete.</li>
         </ul>
       </>,
     },
@@ -408,6 +409,7 @@ function en(): Section[] {
           <li>The app runs fullscreen on its own desktop. Window-switching shortcuts (Win, Alt+Tab, …) are blocked and recorded.</li>
           <li>The assignment is at the top, with arrows between questions in the top right (← 2/5 →). Tests are under the editor; on the right is the console: output, below it the program input and the Run and Submit buttons.</li>
           <li><strong>End exam</strong>: a student can end the exam at any time. After a warning, the code in their editors is graded, the app closes and they cannot log in again. If it was a mistake, click "Let back in" next to their name in the live view.</li>
+          <li><strong>Updates</strong>: a new version only has to be put on the server. The app downloads and installs it by itself when it starts, still on the login screen (never during an exam). The version is shown under the Log in button. The app accepts only a version signed with the developer's key, not just any program from the network.</li>
         </ul>
       </>,
     },

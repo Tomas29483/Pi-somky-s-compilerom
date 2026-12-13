@@ -42,6 +42,9 @@ export const config = {
   /** built teacher web UI (npm run build -w teacher-ui); served at / on the teacher side */
   uiDir: str('UI_DIR', fileURLToPath(new URL('../../teacher-ui/dist/', import.meta.url))),
 
+  /** published student-app releases (deploy/client-release.sh): latest.json + the exe */
+  clientReleaseDir: str('CLIENT_RELEASE_DIR', fileURLToPath(new URL('../../client/release/', import.meta.url))),
+
   stateDir: str('STATE_DIR', '/var/lib/pisomky'),
   isolateBin: str('ISOLATE_BIN', '/usr/local/bin/isolate'),
   /** boxes used concurrently; the Pi 5 has 4 cores */

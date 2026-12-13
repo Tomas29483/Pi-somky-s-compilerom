@@ -13,6 +13,7 @@ import { authRoutes } from './routes/auth.ts';
 import { teacherRoutes } from './routes/teacher.ts';
 import { studentRoutes } from './routes/student.ts';
 import { wsRoutes } from './routes/ws.ts';
+import { clientRoutes } from './routes/client.ts';
 
 export interface Deps {
   config: Config;
@@ -109,6 +110,7 @@ export async function buildApp(deps: Deps, side: Side): Promise<FastifyInstance>
     await app.register(teacherRoutes, { prefix: '/api/teacher' });
   } else {
     await app.register(studentRoutes, { prefix: '/api/student' });
+    await app.register(clientRoutes, { prefix: '/api/client' });
     await app.register(wsRoutes);
   }
 

@@ -208,6 +208,12 @@ export const hasSession = () => sessionToken !== null;
 export const sendTelemetry = (events: PendingEvent[]) => bridge.telemetry(events);
 export const setExamMode = (active: boolean, keywords: string[]) => bridge.setExamMode(active, keywords);
 export const quit = () => bridge.quit();
+
+/** App updates from the server (Tauri only; see src-tauri/src/update.rs). */
+export interface UpdateInfo { current: string; latest: string | null; available: boolean }
+export const checkUpdate = (): Promise<UpdateInfo | null> => (isTauri ? invoke<UpdateInfo>('check_update') : Promise.resolve(null));
+/** Installs the newer version; the app restarts into it shortly after this resolves. */
+export const installUpdate = (): Promise<string> => invoke<string>('install_update');
 export const subscribe = (h: Handlers) => bridge.subscribe(h);
 export const resetSession = async () => {
   sessionToken = null;

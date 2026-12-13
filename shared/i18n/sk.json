@@ -46,6 +46,9 @@
     },
     "submission": {
       "not_found": "Odovzdanie neexistuje."
+    },
+    "update": {
+      "none": "Nie je zverejnená žiadna verzia aplikácie."
     }
   },
   "session": {
@@ -469,7 +472,14 @@
       "confirm": "Ukončiť a zavrieť",
       "ending": "Ukončuje sa…"
     },
-    "phpHint": "značku <?php písať netreba"
+    "phpHint": "značku <?php písať netreba",
+    "update": {
+      "installing": "Aktualizujem aplikáciu na verziu {{version}}…",
+      "restarting": "Aplikácia je aktualizovaná na verziu {{version}}, reštartuje sa…",
+      "failed": "Aktualizácia na verziu {{version}} sa nepodarila. Môžeš pokračovať so súčasnou verziou; daj vedieť učiteľovi.",
+      "notWritable": "Aktualizácia na verziu {{version}} sa nedá nainštalovať, lebo aplikácia je nainštalovaná pre všetkých používateľov. Môžeš pokračovať so súčasnou verziou; daj vedieť učiteľovi.",
+      "version": "Verzia {{version}}"
+    }
   },
   "tests": {
     "testN": "Test {{n}}",

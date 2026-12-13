@@ -162,8 +162,8 @@ pub struct Net {
 
 #[derive(Serialize)]
 pub struct ApiResponse {
-    status: u16,
-    body: String,
+    pub status: u16,
+    pub body: String,
 }
 
 pub fn now_ms() -> i64 {
@@ -214,6 +214,29 @@ impl Net {
         let status = res.status().as_u16();
         let body = res.text().await.map_err(|_| "network".to_string())?;
         Ok(ApiResponse { status, body })
+    }
+
+    /// GET a file from the API (app updates): the whole body, at most `max` bytes. Slow on a
+    /// crowded exam Wi-Fi, hence the long timeout.
+    pub async fn download(&self, path: &str, max: u64) -> Result<Vec<u8>, String> {
+        let res = self
+            .http
+            .get(format!("{}/api{}", self.base, path))
+            .timeout(Duration::from_secs(600))
+            .send()
+            .await
+            .map_err(|e| {
+                log::warn!("download failed: {e}");
+                "network".to_string()
+            })?;
+        if !res.status().is_success() {
+            return Err(format!("http {}", res.status().as_u16()));
+        }
+        if res.content_length().is_some_and(|n| n > max) {
+            return Err("too_large".into());
+        }
+        let body = res.bytes().await.map_err(|_| "network".to_string())?;
+        Ok(body.to_vec())
     }
 
     /// Queue events for the server (sequence numbers are assigned here, in arrival order).

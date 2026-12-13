@@ -4,3 +4,6 @@ dist/
 *.log
 .env
 server/var/
+
+# published student-app releases (deploy/client-release.sh), copied to the Pi by deploy.sh
+client/release/
