@@ -1,0 +1,422 @@
+// "Documentation" tab: how to use the system, with example programs, inputs and outputs.
+// Long prose lives here in both languages instead of in the i18n JSON files.
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { TestSquare } from '../components/TestSquare.tsx';
+
+interface Section { id: string; title: string; body: ReactNode }
+
+/** Example: program, input, expected output. */
+function Example({ code, input, output, labels }: { code: string; input?: string; output: string; labels: [string, string, string] }) {
+  return (
+    <div className="doc-example">
+      <div><div className="doc-label">{labels[0]}</div><pre className="code">{code}</pre></div>
+      <div className="doc-io">
+        {input !== undefined && <div><div className="doc-label">{labels[1]}</div><pre className="code">{input}</pre></div>}
+        <div><div className="doc-label">{labels[2]}</div><pre className="code">{output}</pre></div>
+      </div>
+    </div>
+  );
+}
+
+const PY = `n = int(input())
+cisla = list(map(int, input().split()))
+print(sum(cisla))`;
+const PHP_PLAIN = `$n = (int) trim(fgets(STDIN));
+$cisla = array_map('intval', explode(' ', trim(fgets(STDIN))));
+echo array_sum($cisla), "\\n";`;
+const PHP_HTML = `<ul>
+<?php foreach (['a', 'b'] as $x): ?>
+  <li><?= $x ?></li>
+<?php endforeach; ?>
+</ul>`;
+const PHP_HTML_OUT = `<ul>
+  <li>a</li>
+  <li>b</li>
+</ul>`;
+const CS = `int n = int.Parse(Console.ReadLine()!);
+var cisla = Console.ReadLine()!
+    .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+    .Select(int.Parse);
+Console.WriteLine(cisla.Sum());`;
+const SQL_TEMPLATE = `CREATE TABLE ziaci (
+  id INT PRIMARY KEY,
+  meno VARCHAR(50) NOT NULL,
+  trieda VARCHAR(5) NOT NULL
+);
+INSERT INTO ziaci VALUES
+  (1, 'Eva', '3.A'), (2, 'Adam', '3.B'), (3, 'Boris', '3.A');`;
+const SQL_REF = `SELECT meno FROM ziaci WHERE trieda = '3.A' ORDER BY meno;`;
+const SQL_OUT = `meno
+-----
+Boris
+Eva`;
+const SQL_UPDATE = `UPDATE ziaci SET trieda = '4.A' WHERE trieda = '3.A';`;
+const SQL_CHECK = `SELECT id, trieda FROM ziaci ORDER BY id;`;
+const JSON_EXAMPLE = `{
+  "title": "Cykly – 3.A",
+  "editorTier": "highlight",
+  "showTestsPanel": true,
+  "submitCooldownS": 45,
+  "tasks": [
+    {
+      "kind": "code", "title": "Súčet", "points": 5, "language": "python",
+      "body": "Na prvom riadku je n, na druhom n čísel. Vypíš ich súčet.",
+      "starterCode": null, "referenceSolution": "n = int(input())\\nprint(sum(map(int, input().split())))",
+      "timeLimitMs": 1000, "memoryLimitKb": 65536, "sqlTemplate": null, "choices": null, "correct": null,
+      "tests": [
+        { "hidden": false, "hint": null, "input": "3\\n1 2 3\\n", "expectedOutput": "6\\n", "compareMode": "trim",
+          "setupSql": null, "referenceSql": null, "checkSql": null, "ordered": false }
+      ]
+    },
+    { "kind": "choice", "title": "Typy", "body": "Ktoré typy sú celočíselné?", "points": 1,
+      "choices": ["int", "float", "long"], "correct": [0, 2], "tests": [] },
+    { "kind": "fill", "title": "Kľúčové slovo", "body": "Ktorým slovom sa v Pythone definuje funkcia?", "points": 1,
+      "correct": ["def"], "tests": [] }
+  ]
+}`;
+
+function sk(): Section[] {
+  const L: [string, string, string] = ['Program', 'Vstup', 'Výstup'];
+  return [
+    {
+      id: 'overview', title: 'Ako to funguje',
+      body: <>
+        <p>Žiaci píšu písomku v aplikácii <strong>Písomky</strong> na Windows notebookoch pripojených na Wi-Fi písomky. Kód sa spúšťa na serveri (Raspberry Pi) v izolovanom sandboxe, takže na notebookoch nemusí byť nainštalovaný žiadny kompilátor.</p>
+        <ol>
+          <li><strong>Triedy</strong> – vytvor triedu a pridaj žiakov. Heslá sa zobrazia iba raz, vytlač si ich.</li>
+          <li><strong>Písomky → Nová písomka</strong> – zadaj úlohy, testy a vzorové riešenia.</li>
+          <li><strong>Otvoriť</strong> – žiaci sa prihlásia a písomka sa im hneď zobrazí. Otvorená písomka sa už nedá upravovať (dá sa skopírovať).</li>
+          <li><strong>Priebeh</strong> – vidíš, kto je pripojený, ako mu idú úlohy a podozrivé udalosti.</li>
+          <li><strong>Ukončiť</strong> – posledný kód každého žiaka sa ohodnotí na všetkých testoch vrátane skrytých.</li>
+          <li><strong>Výsledky</strong> – body za úlohy, export do CSV. <strong>Záznam</strong> ukáže, ako žiak písal.</li>
+        </ol>
+      </>,
+    },
+    {
+      id: 'tasks', title: 'Typy úloh',
+      body: <>
+        <ul>
+          <li><strong>Programovacia</strong> (Python, PHP, C#, SQL) – žiak píše kód, môže ho spustiť s vlastným vstupom („Spustiť“) a odovzdať na testy („Odovzdať“). Medzi odovzdaniami je pauza (nastavíš ju v písomke).</li>
+          <li><strong>Výber z možností</strong> – zaškrtni správne možnosti; žiak musí trafiť presne všetky správne.</li>
+          <li><strong>Doplňovačka</strong> – zoznam akceptovaných odpovedí, každá na riadok. Veľkosť písmen a medzery navyše sa ignorujú.</li>
+        </ul>
+        <p>Body za programovaciu úlohu = body × (počet prejdených testov / počet všetkých testov) zo záverečného hodnotenia.</p>
+      </>,
+    },
+    {
+      id: 'tests', title: 'Testy',
+      body: <>
+        <p>Program dostane <strong>vstup testu na štandardný vstup</strong> a jeho štandardný výstup sa porovná s očakávaným výstupom. Chybový výstup (stderr) sa neporovnáva.</p>
+        <ul>
+          <li><strong>Viditeľné testy</strong> sa spúšťajú pri každom odovzdaní počas písomky. Vstupy a výstupy žiak nikdy nevidí, iba výsledok (a jednotlivé testy, ak zapneš „Žiaci vidia panel testov“).</li>
+          <li><strong>Skryté testy</strong> sa spustia iba pri záverečnom hodnotení (po ukončení písomky alebo keď ju žiak sám ukončí).</li>
+          <li><strong>Nápoveda</strong> sa žiakovi ukáže, keď daný test neprejde.</li>
+        </ul>
+        <h3>Porovnanie výstupu</h3>
+        <table className="compact">
+          <thead><tr><th>Režim</th><th>Čo sa ignoruje</th><th>Očakávané <code>1 2\n3</code> – prejde aj</th></tr></thead>
+          <tbody>
+            <tr><td>Ignorovať medzery na konci riadkov (odporúčané)</td><td>medzery/tabulátory na konci riadkov, CRLF vs. LF, prázdne riadky na konci</td><td><code>1 2␠␠\n3\n\n</code></td></tr>
+            <tr><td>Iba slová/čísla</td><td>všetky medzery a zalomenia riadkov</td><td><code>1\n2 3</code></td></tr>
+            <tr><td>Presne</td><td>nič</td><td>iba <code>1 2\n3</code></td></tr>
+          </tbody>
+        </table>
+        <h3>Ako testy vidí žiak</h3>
+        <div className="doc-squares">
+          <span><TestSquare n={1} verdict="OK" /> správne</span>
+          <span><TestSquare n={2} verdict="WA" /> nesprávny výstup</span>
+          <span><TestSquare n={3} verdict="RE" /> chyba počas behu</span>
+          <span><TestSquare n={4} verdict="TLE" /> prekročený časový limit</span>
+          <span><TestSquare n={5} verdict="MLE" /> prekročený pamäťový limit</span>
+          <span><TestSquare n={6} verdict="SKIP" /> nespustený (napr. chyba kompilácie)</span>
+          <span><TestSquare n={7} verdict={null} /> ešte neodovzdané</span>
+        </div>
+        <p>Pod štvorčekmi je celkový výsledok, napr. „Nesprávny výstup (66,67 %)“ – percento prejdených testov.</p>
+        <h3>Upozornenie na rovnaké testy</h3>
+        <p>Ak majú dva testy tej istej úlohy rovnaký vstup, editor ich označí ⚠ – testujú to isté. Ak majú rovnaký vstup, ale iný očakávaný výstup, testy si odporujú a jeden z nich nikdy nemôže prejsť.</p>
+      </>,
+    },
+    {
+      id: 'reference', title: 'Vzorové riešenie a limity',
+      body: <>
+        <p>Pri programovacej úlohe (okrem SQL) môžeš napísať <strong>vzorové riešenie</strong>. Tlačidlo „Vygenerovať očakávané výstupy a zmerať“ ho spustí na vstupoch všetkých testov na serveri, v tom istom sandboxe ako kód žiakov:</p>
+        <ul>
+          <li>výstupy sa doplnia ako očakávané výstupy testov (pri testoch, kde riešenie spadlo alebo prekročilo limit, sa nič nezmení),</li>
+          <li>pri každom teste vidíš <strong>čas</strong> (procesorový) a <strong>pamäť</strong>, ktoré riešenie potrebovalo,</li>
+          <li>navrhnú sa limity s rezervou (3× čas, aspoň +1 s; 2× pamäť, aspoň +32 MB), ktoré jedným klikom použiješ.</li>
+        </ul>
+        <p>„Pridať viac testov naraz“: vlož vstupy oddelené riadkom <code>---</code> a testy sa vytvoria aj s výstupmi:</p>
+        <pre className="code">{'3\n1 2 3\n---\n1\n42\n---\n5\n-1 -2 -3 -4 -5'}</pre>
+        <p>Predvolené limity (ak pole necháš prázdne): Python a PHP 2 s a 256 MB, C# 3 s a 384 MB. .NET potrebuje už na štart približne 30–60 MB pamäte, preto pri C# nedávaj limit pod 64 MB.</p>
+      </>,
+    },
+    {
+      id: 'python', title: 'Python',
+      body: <>
+        <p>Python 3. Vstup čítaj cez <code>input()</code> alebo <code>sys.stdin</code>, výstup cez <code>print()</code>.</p>
+        <Example code={PY} input={'3\n1 2 3'} output={'6'} labels={L} />
+      </>,
+    },
+    {
+      id: 'php', title: 'PHP',
+      body: <>
+        <p>PHP sa spúšťa z príkazového riadku (nie cez webový server). Platí jednoduché pravidlo:</p>
+        <ul>
+          <li><strong>Kód bez značky <code>&lt;?php</code></strong> sa spustí celý ako PHP. Značku netreba písať – žiaci píšu iba príkazy.</li>
+          <li><strong>Kód so značkou <code>&lt;?php</code> alebo <code>&lt;?=</code></strong> je bežný PHP súbor: text mimo značiek (napr. HTML) sa vypíše tak, ako je. Takto sa dajú testovať aj úlohy, ktoré generujú HTML.</li>
+        </ul>
+        <p>Vstup čítaj cez <code>fgets(STDIN)</code> alebo <code>stream_get_contents(STDIN)</code>, výstup cez <code>echo</code>. Chyby a varovania idú na chybový výstup, takže nepokazia porovnanie výstupu.</p>
+        <Example code={PHP_PLAIN} input={'3\n1 2 3'} output={'6'} labels={L} />
+        <Example code={PHP_HTML} output={PHP_HTML_OUT} labels={L} />
+      </>,
+    },
+    {
+      id: 'csharp', title: 'C#',
+      body: <>
+        <p>Aktuálny C# (.NET). Stačí kód na najvyššej úrovni (bez <code>class Program</code> a <code>Main</code>), ale funguje aj klasická trieda s metódou <code>Main</code>. Automaticky sú dostupné <code>System</code>, <code>System.Collections.Generic</code>, <code>System.IO</code>, <code>System.Linq</code>, <code>System.Text</code> a <code>System.Threading.Tasks</code>.</p>
+        <Example code={CS} input={'3\n1 2 3'} output={'6'} labels={L} />
+      </>,
+    },
+    {
+      id: 'sql', title: 'SQL (MySQL)',
+      body: <>
+        <p>Každé spustenie dostane vlastnú dočasnú databázu vytvorenú z <strong>databázy úlohy</strong> (CREATE TABLE + INSERT). Výsledok dopytu žiaka sa porovná s výsledkom tvojho <strong>vzorového riešenia</strong> v teste (stĺpce aj riadky). Ak na poradí riadkov záleží (ORDER BY v zadaní), zaškrtni „Na poradí riadkov záleží“.</p>
+        <div className="doc-example">
+          <div><div className="doc-label">Databáza úlohy</div><pre className="code">{SQL_TEMPLATE}</pre></div>
+          <div className="doc-io">
+            <div><div className="doc-label">Vzorové riešenie</div><pre className="code">{SQL_REF}</pre></div>
+            <div><div className="doc-label">Výsledok</div><pre className="code">{SQL_OUT}</pre></div>
+          </div>
+        </div>
+        <p>Pri úlohách typu INSERT/UPDATE/DELETE zadaj <strong>kontrolný dopyt</strong>: spustí sa po riešení žiaka aj po tvojom a porovnajú sa jeho výsledky. Napr. pre úlohu „presuň triedu 3.A do 4.A“:</p>
+        <div className="doc-example">
+          <div><div className="doc-label">Vzorové riešenie</div><pre className="code">{SQL_UPDATE}</pre></div>
+          <div className="doc-io"><div><div className="doc-label">Kontrolný dopyt</div><pre className="code">{SQL_CHECK}</pre></div></div>
+        </div>
+        <p>„Dáta navyše pre tento test“ sa vložia pred riešením – takto otestuješ ten istý dopyt na inom obsahu tabuliek.</p>
+      </>,
+    },
+    {
+      id: 'live', title: 'Počas písomky',
+      body: <>
+        <ul>
+          <li>V tabuľke priebehu je pri každej úlohe najlepší počet prejdených testov; ✓ pri odpovedi, … ak žiak zatiaľ iba spúšťal.</li>
+          <li><strong>Udalosti</strong> (prilepenie zvonka, pokus o Alt+Tab, okno mimo popredia, iný program na ploche, …) sú iba upozornenia na to, čo stojí za pozretie v zázname – nie dôkaz podvádzania.</li>
+          <li>Ak sa žiak potrebuje prihlásiť na inom notebooku, stačí sa prihlásiť; staré prihlásenie sa ukončí (a zaznamená sa).</li>
+        </ul>
+      </>,
+    },
+    {
+      id: 'student', title: 'Aplikácia žiaka',
+      body: <>
+        <ul>
+          <li>Aplikácia beží na vlastnej ploche cez celú obrazovku. Klávesové skratky na prepínanie okien (Win, Alt+Tab, …) sú zablokované a zaznamenané.</li>
+          <li>Hore je zadanie, vpravo hore šípky medzi úlohami (← 2/5 →). Pod editorom sú testy, vpravo konzola: výstup, pod ním vstup programu a tlačidlá Spustiť a Odovzdať.</li>
+          <li><strong>Ukončiť písomku</strong>: žiak môže písomku kedykoľvek ukončiť. Po upozornení sa ohodnotí kód, ktorý má práve v editoroch, aplikácia sa zavrie a znova sa prihlásiť nemôže. Ak to urobil omylom, v priebehu písomky klikni pri jeho mene na „Povoliť znova“.</li>
+        </ul>
+      </>,
+    },
+    {
+      id: 'replay', title: 'Záznam písania',
+      body: <>
+        <p>Záznam prehrá celú písomku žiaka na jednej časovej osi. Pás nad grafom ukazuje, ktorú úlohu mal žiak práve otvorenú (farba a číslo úlohy), čiary dĺžku kódu každej úlohy. Ďalej sú vyznačené prilepenia, čas mimo okna, spustenia/odovzdania a udalosti.</p>
+        <p>Časový úsek grafu je predvolene celá písomka daného žiaka (od prvej po poslednú aktivitu). Zmeníš ho poľami „od/do“, tlačidlom „Celá písomka“ alebo ťahaním myšou cez graf. Kliknutie do grafu skočí v zázname na daný čas.</p>
+      </>,
+    },
+    {
+      id: 'json', title: 'Import a export (JSON)',
+      body: <>
+        <p>Písomku si môžeš uložiť ako JSON a neskôr ju importovať (napr. na budúci rok). Formát:</p>
+        <pre className="code">{JSON_EXAMPLE}</pre>
+      </>,
+    },
+  ];
+}
+
+function en(): Section[] {
+  const L: [string, string, string] = ['Program', 'Input', 'Output'];
+  return [
+    {
+      id: 'overview', title: 'How it works',
+      body: <>
+        <p>Students take the exam in the <strong>Písomky</strong> app on Windows laptops connected to the exam Wi-Fi. Code runs on the server (Raspberry Pi) in an isolated sandbox, so the laptops need no compilers.</p>
+        <ol>
+          <li><strong>Classes</strong> – create a class and add students. Passwords are shown once; print them.</li>
+          <li><strong>Exams → New exam</strong> – enter the tasks, tests and reference solutions.</li>
+          <li><strong>Open</strong> – students log in and see the exam right away. An open exam cannot be edited (it can be copied).</li>
+          <li><strong>Live view</strong> – who is connected, how they are doing and suspicious events.</li>
+          <li><strong>End</strong> – every student's latest code is graded on all tests, hidden ones included.</li>
+          <li><strong>Results</strong> – points per task, CSV export. <strong>Replay</strong> shows how a student wrote.</li>
+        </ol>
+      </>,
+    },
+    {
+      id: 'tasks', title: 'Task types',
+      body: <>
+        <ul>
+          <li><strong>Coding</strong> (Python, PHP, C#, SQL) – the student writes code, runs it on their own input ("Run") and submits it to the tests ("Submit"). There is a pause between submissions (set per exam).</li>
+          <li><strong>Multiple choice</strong> – tick the correct options; the student must pick exactly the correct ones.</li>
+          <li><strong>Fill-in</strong> – accepted answers, one per line. Letter case and extra spaces are ignored.</li>
+        </ul>
+        <p>Points for a coding task = points × (tests passed / all tests) in the final grading.</p>
+      </>,
+    },
+    {
+      id: 'tests', title: 'Tests',
+      body: <>
+        <p>The program gets the <strong>test input on standard input</strong> and its standard output is compared with the expected output. The error output (stderr) is not compared.</p>
+        <ul>
+          <li><strong>Visible tests</strong> run on every submission during the exam. Students never see inputs or outputs, only the result (and each test, if "Students see the tests panel" is on).</li>
+          <li><strong>Hidden tests</strong> run only in the final grading (when the exam ends or the student ends it).</li>
+          <li>The <strong>hint</strong> is shown to the student when that test fails.</li>
+        </ul>
+        <h3>Output comparison</h3>
+        <table className="compact">
+          <thead><tr><th>Mode</th><th>What is ignored</th><th>Expected <code>1 2\n3</code> – also passes</th></tr></thead>
+          <tbody>
+            <tr><td>Ignore spaces at line ends (recommended)</td><td>spaces/tabs at line ends, CRLF vs LF, blank lines at the end</td><td><code>1 2␠␠\n3\n\n</code></td></tr>
+            <tr><td>Words/numbers only</td><td>all spacing and line breaks</td><td><code>1\n2 3</code></td></tr>
+            <tr><td>Exact</td><td>nothing</td><td>only <code>1 2\n3</code></td></tr>
+          </tbody>
+        </table>
+        <h3>How students see tests</h3>
+        <div className="doc-squares">
+          <span><TestSquare n={1} verdict="OK" /> correct</span>
+          <span><TestSquare n={2} verdict="WA" /> wrong output</span>
+          <span><TestSquare n={3} verdict="RE" /> runtime error</span>
+          <span><TestSquare n={4} verdict="TLE" /> time limit exceeded</span>
+          <span><TestSquare n={5} verdict="MLE" /> memory limit exceeded</span>
+          <span><TestSquare n={6} verdict="SKIP" /> not run (e.g. compile error)</span>
+          <span><TestSquare n={7} verdict={null} /> not submitted yet</span>
+        </div>
+        <p>Below the squares is the overall result, e.g. "Wrong output (66.67 %)" – the share of tests passed.</p>
+        <h3>Duplicate test warning</h3>
+        <p>When two tests of a task have the same input, the editor marks them with ⚠ – they test the same thing. With the same input but a different expected output, the tests contradict each other and one of them can never pass.</p>
+      </>,
+    },
+    {
+      id: 'reference', title: 'Reference solution and limits',
+      body: <>
+        <p>For a coding task (except SQL) you can write a <strong>reference solution</strong>. "Generate expected outputs and measure" runs it on every test input on the server, in the same sandbox as the students' code:</p>
+        <ul>
+          <li>its outputs are filled in as the tests' expected outputs (tests where it crashed or hit a limit are left as they were),</li>
+          <li>you see the <strong>time</strong> (CPU) and <strong>memory</strong> it used for every test,</li>
+          <li>limits with headroom are suggested (3× time, at least +1 s; 2× memory, at least +32 MB), applied with one click.</li>
+        </ul>
+        <p>"Add many tests at once": paste inputs separated by a <code>---</code> line and the tests are created with their outputs:</p>
+        <pre className="code">{'3\n1 2 3\n---\n1\n42\n---\n5\n-1 -2 -3 -4 -5'}</pre>
+        <p>Default limits (field left empty): Python and PHP 2 s and 256 MB, C# 3 s and 384 MB. .NET needs about 30–60 MB just to start, so do not set C# below 64 MB.</p>
+      </>,
+    },
+    {
+      id: 'python', title: 'Python',
+      body: <>
+        <p>Python 3. Read input with <code>input()</code> or <code>sys.stdin</code>, write with <code>print()</code>.</p>
+        <Example code={PY} input={'3\n1 2 3'} output={'6'} labels={L} />
+      </>,
+    },
+    {
+      id: 'php', title: 'PHP',
+      body: <>
+        <p>PHP runs from the command line (not through a web server). One simple rule:</p>
+        <ul>
+          <li><strong>Code without a <code>&lt;?php</code> tag</strong> runs entirely as PHP. No tag needed – students write just the statements.</li>
+          <li><strong>Code with a <code>&lt;?php</code> or <code>&lt;?=</code> tag</strong> is a normal PHP file: text outside the tags (e.g. HTML) is printed as it is. This is how tasks that generate HTML are tested.</li>
+        </ul>
+        <p>Read input with <code>fgets(STDIN)</code> or <code>stream_get_contents(STDIN)</code>, write with <code>echo</code>. Errors and warnings go to the error output, so they do not spoil the output comparison.</p>
+        <Example code={PHP_PLAIN} input={'3\n1 2 3'} output={'6'} labels={L} />
+        <Example code={PHP_HTML} output={PHP_HTML_OUT} labels={L} />
+      </>,
+    },
+    {
+      id: 'csharp', title: 'C#',
+      body: <>
+        <p>Current C# (.NET). Top-level code is enough (no <code>class Program</code> or <code>Main</code>), but a classic class with <code>Main</code> works too. <code>System</code>, <code>System.Collections.Generic</code>, <code>System.IO</code>, <code>System.Linq</code>, <code>System.Text</code> and <code>System.Threading.Tasks</code> are available automatically.</p>
+        <Example code={CS} input={'3\n1 2 3'} output={'6'} labels={L} />
+      </>,
+    },
+    {
+      id: 'sql', title: 'SQL (MySQL)',
+      body: <>
+        <p>Every run gets its own throwaway database created from the <strong>task database</strong> (CREATE TABLE + INSERT). The student's query result is compared with the result of your <strong>reference solution</strong> in the test (columns and rows). If row order matters (ORDER BY in the task), tick "Row order matters".</p>
+        <div className="doc-example">
+          <div><div className="doc-label">Task database</div><pre className="code">{SQL_TEMPLATE}</pre></div>
+          <div className="doc-io">
+            <div><div className="doc-label">Reference solution</div><pre className="code">{SQL_REF}</pre></div>
+            <div><div className="doc-label">Result</div><pre className="code">{SQL_OUT}</pre></div>
+          </div>
+        </div>
+        <p>For INSERT/UPDATE/DELETE tasks give a <strong>check query</strong>: it runs after the student's solution and after yours, and their results are compared. E.g. for "move class 3.A to 4.A":</p>
+        <div className="doc-example">
+          <div><div className="doc-label">Reference solution</div><pre className="code">{SQL_UPDATE}</pre></div>
+          <div className="doc-io"><div><div className="doc-label">Check query</div><pre className="code">{SQL_CHECK}</pre></div></div>
+        </div>
+        <p>"Extra data for this test" is loaded before the solution – this tests the same query on different table contents.</p>
+      </>,
+    },
+    {
+      id: 'live', title: 'During the exam',
+      body: <>
+        <ul>
+          <li>The live table shows the best number of passed tests per task; ✓ for an answer, … if the student has only run code so far.</li>
+          <li><strong>Flags</strong> (outside paste, Alt+Tab attempt, window not in front, another program on the desktop, …) only point to what is worth checking in the replay – they are not proof of cheating.</li>
+          <li>If a student needs another laptop, they just log in there; the old session ends (and is recorded).</li>
+        </ul>
+      </>,
+    },
+    {
+      id: 'student', title: 'Student app',
+      body: <>
+        <ul>
+          <li>The app runs fullscreen on its own desktop. Window-switching shortcuts (Win, Alt+Tab, …) are blocked and recorded.</li>
+          <li>The assignment is at the top, with arrows between questions in the top right (← 2/5 →). Tests are under the editor; on the right is the console: output, below it the program input and the Run and Submit buttons.</li>
+          <li><strong>End exam</strong>: a student can end the exam at any time. After a warning, the code in their editors is graded, the app closes and they cannot log in again. If it was a mistake, click "Let back in" next to their name in the live view.</li>
+        </ul>
+      </>,
+    },
+    {
+      id: 'replay', title: 'Writing replay',
+      body: <>
+        <p>The replay plays the student's whole exam on one timeline. The strip above the graph shows which question the student had open (colour and question number), the lines show each question's code length. Pastes, time out of the window, runs/submissions and flags are marked too.</p>
+        <p>The graph's time range defaults to that student's test (first to last activity). Change it with the "from/to" fields, the "Whole exam" button or by dragging across the graph. Clicking the graph jumps the replay to that time.</p>
+      </>,
+    },
+    {
+      id: 'json', title: 'Import and export (JSON)',
+      body: <>
+        <p>An exam can be saved as JSON and imported later (e.g. next year). Format:</p>
+        <pre className="code">{JSON_EXAMPLE}</pre>
+      </>,
+    },
+  ];
+}
+
+export function Docs() {
+  const { t, i18n } = useTranslation();
+  const sections = i18n.language.startsWith('sk') ? sk() : en();
+  return (
+    <section className="docs">
+      <h1>{t('teacher.nav.docs')}</h1>
+      <div className="docs-layout">
+        <nav className="docs-toc card" aria-label={t('teacher.nav.docs')}>
+          <ol>
+            {sections.map((s) => (
+              <li key={s.id}>
+                <a href={`#/docs/${s.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(`doc-${s.id}`)?.scrollIntoView({ behavior: 'smooth' }); }}>{s.title}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="docs-body">
+          {sections.map((s) => (
+            <article key={s.id} id={`doc-${s.id}`} className="card">
+              <h2>{s.title}</h2>
+              {s.body}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,95 @@
+//! Exam client: the React UI runs in WebView2; this side owns the connection to the server
+//! (pinned TLS, telemetry stream), the window lockdown and the anticheat checks.
+use std::sync::Arc;
+
+use tauri::{AppHandle, Manager, State, WindowEvent};
+
+mod anticheat;
+#[cfg(windows)]
+pub mod kiosk;
+mod lockdown;
+mod net;
+
+use net::{ApiResponse, IncomingEvent, Net};
+
+struct AppState {
+    net: Arc<Net>,
+}
+
+#[tauri::command]
+async fn api_request(state: State<'_, AppState>, method: String, path: String, body: Option<String>) -> Result<ApiResponse, String> {
+    state.net.request(&method, &path, body).await
+}
+
+#[tauri::command]
+fn connect(app: AppHandle, state: State<'_, AppState>, token: String) {
+    state.net.connect(app, token);
+}
+
+#[tauri::command]
+fn disconnect(app: AppHandle, state: State<'_, AppState>) {
+    state.net.disconnect();
+    if let Some(w) = app.get_webview_window("main") {
+        lockdown::set_active(&w, false);
+    }
+}
+
+#[tauri::command]
+fn telemetry(state: State<'_, AppState>, events: Vec<IncomingEvent>) {
+    state.net.push(events);
+}
+
+#[tauri::command]
+fn set_exam_mode(app: AppHandle, active: bool, keywords: Vec<String>) {
+    if let Ok(mut k) = anticheat::KEYWORDS.lock() {
+        *k = keywords.into_iter().map(|w| w.to_lowercase()).filter(|w| w.chars().count() >= 4).take(100).collect();
+    }
+    if let Some(w) = app.get_webview_window("main") {
+        lockdown::set_active(&w, active);
+    }
+}
+
+/// Quitting is possible only outside an exam (login, waiting and "exam ended" screens). To leave
+/// during an exam the student finishes it first (POST /student/finish, which also turns exam
+/// mode off), so the server knows and does not let them log back in.
+#[tauri::command]
+fn quit(app: AppHandle) {
+    if !lockdown::is_active() {
+        app.exit(0);
+    }
+}
+
+/// Entry point of the keyboard-hook helper process (`--keyboard-hook`, see lockdown/hook.rs).
+#[cfg(windows)]
+pub fn keyboard_hook_helper() -> ! {
+    lockdown::hook::helper_main()
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let _ = net::crypto_provider().install_default();
+    let net = Arc::new(Net::new());
+
+    tauri::Builder::default()
+        .manage(AppState { net: net.clone() })
+        .setup(move |app| {
+            if let Some(w) = app.get_webview_window("main") {
+                lockdown::harden_webview(&w);
+                if lockdown::kiosk_fullscreen() {
+                    let _ = w.set_fullscreen(true);
+                }
+                lockdown::start(&w, net.clone());
+            }
+            anticheat::start(net.clone());
+            Ok(())
+        })
+        .on_window_event(|_window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event
+                && lockdown::is_active() {
+                    api.prevent_close();
+                }
+        })
+        .invoke_handler(tauri::generate_handler![api_request, connect, disconnect, telemetry, set_exam_mode, quit])
+        .run(tauri::generate_context!())
+        .expect("error while running the exam client");
+}

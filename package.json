@@ -1,0 +1,14 @@
+{
+  "name": "pisomky-s-compilerom",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "server",
+    "shared",
+    "teacher-ui",
+    "client"
+  ],
+  "engines": {
+    "node": ">=26"
+  }
+}

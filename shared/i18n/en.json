@@ -1,0 +1,440 @@
+{
+  "error": {
+    "internal": "Server error. Please try again.",
+    "request": {
+      "invalid": "Invalid request."
+    },
+    "auth": {
+      "required": "You need to log in.",
+      "session_invalid": "Your session has expired. Log in again.",
+      "forbidden": "You are not allowed to do this.",
+      "invalid_credentials": "Wrong username or password.",
+      "too_many_attempts": "Too many attempts. Wait a minute.",
+      "exam_finished": "You have already ended this exam. You can only log in again if your teacher allows it."
+    },
+    "class": {
+      "not_found": "Class not found."
+    },
+    "student": {
+      "not_found": "Student not found."
+    },
+    "exam": {
+      "not_found": "Exam not found.",
+      "none_open": "No exam is open right now.",
+      "other_open": "Another exam is already open for this class.",
+      "not_draft": "The exam has been started and cannot be edited.",
+      "is_open": "An exam in progress cannot be deleted. End it first.",
+      "finished": "You have already ended this exam."
+    },
+    "task": {
+      "not_found": "Task not found.",
+      "not_code": "This is not a coding task.",
+      "is_code": "Coding tasks are submitted with Submit.",
+      "language_required": "Task “{{title}}” needs a language.",
+      "choices_required": "Task “{{title}}” needs answer options a)–d).",
+      "reference_sql_required": "Every test of SQL task “{{title}}” needs a reference solution."
+    },
+    "runner": {
+      "busy": "Your previous run is still in progress.",
+      "internal": "The code could not be run because of a server error."
+    },
+    "submit": {
+      "cooldown_one": "You can submit again in {{count}} second.",
+      "cooldown_other": "You can submit again in {{count}} seconds."
+    },
+    "submission": {
+      "not_found": "Submission not found."
+    }
+  },
+  "session": {
+    "revoked": {
+      "replaced": "You logged in on another device.",
+      "logout": "You have been logged out.",
+      "teacher": "The teacher logged you out.",
+      "password_reset": "Your password was changed. Log in again.",
+      "invalid": "Your session has ended. Please log in again.",
+      "finished": "You ended the exam."
+    }
+  },
+  "verdict": {
+    "OK": "Correct",
+    "WA": "Wrong output",
+    "RE": "Runtime error",
+    "TLE": "Time limit exceeded",
+    "MLE": "Memory limit exceeded",
+    "SE": "Sandbox error"
+  },
+  "grade": {
+    "passed": "{{passed}} of {{total}} tests passed."
+  },
+  "teacher": {
+    "app": {
+      "title": "Exams with a compiler"
+    },
+    "nav": {
+      "exams": "Exams",
+      "classes": "Classes",
+      "logout": "Log out",
+      "language": "Language",
+      "docs": "Documentation"
+    },
+    "error": {
+      "network": "The server is unreachable. Check the connection."
+    },
+    "common": {
+      "loading": "Loading…",
+      "save": "Save",
+      "delete": "Delete",
+      "edit": "Edit",
+      "view": "View",
+      "close": "Close"
+    },
+    "login": {
+      "username": "Username",
+      "password": "Password",
+      "submit": "Log in"
+    },
+    "classes": {
+      "title": "Classes",
+      "name": "Class name",
+      "namePlaceholder": "e.g. 3A computer science",
+      "create": "Create class",
+      "students": "Students",
+      "empty": "You have no classes yet."
+    },
+    "students": {
+      "name": "Name",
+      "add": "Add students",
+      "addHelp": "One name per line. Each student gets a username and password.",
+      "create": "Create accounts",
+      "empty": "No students in this class yet.",
+      "lastSeen": "Last connected",
+      "newCredentials": "Login details",
+      "print": "Print slips",
+      "credentialsOnce": "Passwords are shown only now. Print or write them down.",
+      "resetPassword": "New password",
+      "resetConfirm": "Generate a new password for {{name}}? They will be logged out.",
+      "logout": "Log out",
+      "logoutConfirm": "Log out {{name}}? E.g. so they can log in on another computer."
+    },
+    "exams": {
+      "title": "Exams",
+      "new": "New exam",
+      "empty": "You have no exams yet.",
+      "name": "Title",
+      "class": "Class",
+      "status": "Status",
+      "opened": "Opened",
+      "live": "Live",
+      "results": "Results",
+      "copy": "Copy",
+      "statuses": {
+        "draft": "Draft",
+        "open": "In progress",
+        "closed": "Closed"
+      },
+      "open": "Start exam",
+      "openConfirm": "Start the exam? Students see it immediately and tasks can no longer be changed.",
+      "close": "End exam",
+      "closeConfirm": "End the exam? Students can no longer submit and final grading on hidden tests starts.",
+      "deleteConfirm": "Permanently delete exam “{{title}}” with all submissions and recordings?"
+    },
+    "editor": {
+      "newTitle": "New exam",
+      "editTitle": "Edit exam",
+      "unsaved": "Unsaved changes",
+      "export": "Export JSON",
+      "import": "Import JSON",
+      "importFailed": "Could not read the file.",
+      "noClasses": "Create a class first.",
+      "readOnly": "This exam has been started, so it cannot be edited. You can copy it as a new draft.",
+      "editorTier": "Editor features",
+      "tiers": {
+        "plain": "Plain text",
+        "highlight": "Syntax highlighting",
+        "autocomplete": "Autocompletion",
+        "docs": "Autocompletion + docs"
+      },
+      "cooldown": "Pause between submissions (s)",
+      "showTestsPanel": "Students see the tests panel",
+      "taskN": "Task {{n}}",
+      "kinds": {
+        "code": "coding",
+        "choice": "multiple choice",
+        "fill": "fill-in"
+      },
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "removeTaskConfirm": "Remove this task?",
+      "taskTitle": "Task title",
+      "points": "Points",
+      "body": "Task text",
+      "language": "Language",
+      "timeLimit": "Time limit (ms)",
+      "memoryLimit": "Memory limit (MB)",
+      "default": "default",
+      "starterCode": "Starter code",
+      "sqlTemplate": "Task database (CREATE TABLE + INSERT)",
+      "tests": "Tests",
+      "testsHelp": "The program gets the input on standard input and its output is compared with the expected one. Hidden tests are only used for the final grade.",
+      "testsHelpSql": "The student's query result is compared with the reference solution's. For INSERT/UPDATE tasks, give a check query.",
+      "testN": "Test {{n}}",
+      "hidden": "Hidden",
+      "input": "Input",
+      "expectedOutput": "Expected output",
+      "compareMode": "Comparison",
+      "compare": {
+        "trim": "Ignore spaces at line ends",
+        "tokens": "Words/numbers only (spacing ignored)",
+        "exact": "Exact"
+      },
+      "referenceSql": "Reference solution",
+      "checkSql": "Check query (optional)",
+      "setupSql": "Extra data for this test (optional)",
+      "ordered": "Row order matters",
+      "hint": "Hint when failing (shown to the student)",
+      "addTest": "Add test",
+      "choices": "Options",
+      "choicesHelp": "Tick the correct answers.",
+      "addChoice": "Add option",
+      "acceptedAnswers": "Accepted answers (one per line, case-insensitive)",
+      "addCode": "+ Coding task",
+      "addChoiceTask": "+ Multiple choice",
+      "addFill": "+ Fill-in",
+      "duplicatesSummary": "Some tests have the same input as another test (tasks {{tasks}}). They test the same thing; consider changing them.",
+      "duplicateOf": "same input as test {{tests}}",
+      "duplicateConflict": "same input as test {{tests}} but a different expected output; the tests contradict each other",
+      "phpHelp": "PHP: code without a <?php tag runs entirely as PHP (no tag needed). If the code contains <?php or <?=, it is a normal PHP file: text outside the tags (e.g. HTML) is printed as it is."
+    },
+    "languages": {
+      "python": "Python",
+      "php": "PHP",
+      "csharp": "C#",
+      "sql": "SQL (MySQL)"
+    },
+    "live": {
+      "online_one": "{{count}} of {{total}} students connected",
+      "online_other": "{{count}} of {{total}} students connected",
+      "flags": "Flags",
+      "flagFeed": "Flag log",
+      "showAll": "Show everyone",
+      "replay": "Replay",
+      "isOnline": "Connected",
+      "isOffline": "Not connected",
+      "quietSince": "quiet since {{time}}",
+      "taskCell": "Runs: {{runs}}, submissions: {{grades}}",
+      "legend": "Task columns: best number of passed tests (final grade once the exam has ended). ✓ = answered, … = only ran code so far.",
+      "finished": "ended at {{time}}",
+      "finishedHelp": "The student ended the exam in the app. The code in their editor was graded and they cannot log in again.",
+      "unfinish": "Let back in",
+      "unfinishConfirm": "Let {{name}} log in again and continue the exam?"
+    },
+    "flags": {
+      "none": "No flags.",
+      "disclaimer": "Flags are leads, not proof. Check them in the replay.",
+      "severity1": "Low severity",
+      "severity2": "Medium severity",
+      "severity3": "High severity",
+      "d": {
+        "chars_one": "{{count}} character",
+        "chars_other": "{{count}} characters",
+        "seconds": "{{n}} s"
+      },
+      "reason": {
+        "foreground": "another window in front",
+        "desktop": "another desktop",
+        "foreign": "another program on the exam desktop",
+        "minimized": "minimized",
+        "covered": "covered",
+        "locked": "computer locked",
+        "blur": "lost focus",
+        "hidden": "hidden"
+      },
+      "source": {
+        "native": "system check",
+        "web": "in-app check"
+      }
+    },
+    "results": {
+      "total": "Total",
+      "exportCsv": "Export CSV",
+      "pending": "grading…",
+      "openNotice": "The exam is still in progress. Coding points are set when it ends (final grading on all tests).",
+      "phase": {
+        "compile": "compile error",
+        "error": "server error"
+      }
+    },
+    "replay": {
+      "task": "Task",
+      "noEvents": "No writing was recorded for this student.",
+      "play": "Play",
+      "pause": "Pause",
+      "back": "Step back",
+      "forward": "Step forward",
+      "position": "Position in recording",
+      "speed": "Speed",
+      "frame": "step {{n}} / {{total}}",
+      "paste": "pasted",
+      "submissions": "Runs and submissions",
+      "noSubmissions": "None.",
+      "submissionAt": "Code from {{time}}",
+      "backToReplay": "Back to replay",
+      "compileError": "compile error",
+      "stdin": "Input",
+      "modes": {
+        "run": "run",
+        "grade": "submission",
+        "final": "final"
+      },
+      "status": {
+        "queued": "queued",
+        "running": "running",
+        "error": "error"
+      },
+      "graphLabel": "Code length over time with events marked",
+      "legend": {
+        "length": "code length",
+        "paste": "paste (in app)",
+        "blocked": "blocked paste",
+        "out": "out of window",
+        "submit": "submission",
+        "flag": "flag",
+        "question": "question open"
+      },
+      "range": "Time range:",
+      "from": "from",
+      "to": "to",
+      "studentTest": "Student’s test",
+      "wholeExam": "Whole exam",
+      "zoomHelp": "Drag across the graph to zoom in, click to jump to a time.",
+      "openNow": "(the student had question {{task}} open then)",
+      "finals": "Final grading",
+      "visibleTests": "visible",
+      "hiddenTests": "hidden"
+    },
+    "reference": {
+      "title": "Reference solution",
+      "code": "Your solution of the task (students never see it)",
+      "placeholder": "Write a program that solves the task correctly…",
+      "help": "The reference solution runs on the tests’ inputs in the same sandbox as the students’ code. Its outputs become the expected outputs, and you see how much time and memory it needed, so you can set the limits.",
+      "running": "Running…",
+      "generate": "Generate expected outputs and measure",
+      "bulkTitle": "Add many tests at once",
+      "bulkHelp": "Paste the test inputs and separate tests with a line “---”. With a reference solution the expected outputs are filled in right away.",
+      "bulkAddRun": "Add tests and generate outputs",
+      "bulkAdd": "Add tests",
+      "compileError": "The reference solution does not compile:",
+      "test": "Test",
+      "result": "Result",
+      "time": "Time",
+      "memory": "Memory",
+      "outputSet": "output filled in",
+      "someFailed_one": "{{count}} test did not run correctly; its expected output was left as it was. Check the input or the solution.",
+      "someFailed_other": "{{count}} tests did not run correctly; their expected outputs were left as they were. Check the inputs or the solution.",
+      "max": "Most used: {{time}} s, {{mem}} MB.",
+      "suggested": "Suggested limits: {{time}} ms, {{mem}} MB",
+      "useLimits": "Use these limits"
+    }
+  },
+  "flag": {
+    "paste_blocked": "Blocked paste from outside",
+    "shortcut_blocked": "Blocked shortcut",
+    "left_window": "Left the window",
+    "window_sources_disagree": "Window checks disagree",
+    "burst_insert": "Sudden large insertion",
+    "document_diverged": "Document differs from edit history",
+    "sequence_gap": "Missing events (gap)",
+    "heartbeat_missing": "Client stopped responding",
+    "heartbeat_resumed": "Client responding again",
+    "session_replaced": "Login from another device",
+    "anticheat_vm": "Virtual machine",
+    "anticheat_network": "Extra network / internet",
+    "anticheat_llm": "Local language model (AI)",
+    "anticheat_capture": "Screen sharing / capture software",
+    "malformed_event": "Malformed event"
+  },
+  "student": {
+    "app": {
+      "title": "Exam"
+    },
+    "language": "Language",
+    "logout": "Log out",
+    "quit": "Quit",
+    "offline": "Lost connection to the server. Keep working; your work is sent when it reconnects.",
+    "error": {
+      "network": "The server is unreachable. Check that you are on the exam Wi-Fi."
+    },
+    "login": {
+      "username": "Username",
+      "password": "Password",
+      "submit": "Log in"
+    },
+    "waiting": {
+      "title": "Waiting for the exam",
+      "text": "Hi {{name}}! The exam starts when the teacher opens it."
+    },
+    "ended": {
+      "title": "The exam has ended",
+      "text": "Thank you, {{name}}. Your answers are saved."
+    },
+    "tasks": "Tasks",
+    "assignment": "Assignment",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "languages": {
+      "python": "Python",
+      "php": "PHP",
+      "csharp": "C#",
+      "sql": "SQL (MySQL)"
+    },
+    "choiceHelp": "Choose the correct answers (there may be more than one).",
+    "answer": "Answer",
+    "saved": "Answer saved.",
+    "console": {
+      "title": "Console",
+      "input": "Program input",
+      "run": "Run",
+      "submit": "Submit",
+      "submitIn_one": "Submit in {{count}} s",
+      "submitIn_other": "Submit in {{count}} s",
+      "running": "Running…",
+      "empty": "Program output and errors appear here. “Run” uses the input below, “Submit” tests your code.",
+      "emptySql": "The query result appears here. “Run” executes it on the task's database, “Submit” tests it."
+    },
+    "result": {
+      "compile": "Compile error",
+      "noOutput": "(no output)",
+      "noRows": "The query returned no rows.",
+      "rows_one": "{{count}} row",
+      "rows_other": "{{count}} rows",
+      "truncated": "partly shown",
+      "seeTests": "Details are in the tests under the editor."
+    },
+    "tests": {
+      "title": "Tests",
+      "none_one": "This task has {{count}} visible test. Results appear after you submit.",
+      "none_other": "This task has {{count}} visible tests. Results appear after you submit.",
+      "wrong": "Wrong",
+      "unavailable": "Test results are not available."
+    },
+    "prevTask": "Previous question",
+    "nextTask": "Next question",
+    "taskOf": "{{n}}/{{total}}",
+    "finish": {
+      "button": "End exam",
+      "title": "End the exam and close the app?",
+      "warning": "Your exam will end and you will not be able to log back in. This cannot be undone.",
+      "graded": "The code you have in the editor for each question is graded now, together with your saved answers.",
+      "cancel": "Continue the exam",
+      "confirm": "End and close",
+      "ending": "Ending…"
+    },
+    "phpHint": "no <?php tag needed"
+  },
+  "tests": {
+    "testN": "Test {{n}}",
+    "pending": "not submitted yet",
+    "skipped": "not run"
+  }
+}

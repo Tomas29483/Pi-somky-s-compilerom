@@ -1,0 +1,455 @@
+{
+  "error": {
+    "internal": "Nastala chyba servera. Skús to znova.",
+    "request": {
+      "invalid": "Neplatná požiadavka."
+    },
+    "auth": {
+      "required": "Musíš sa prihlásiť.",
+      "session_invalid": "Prihlásenie vypršalo. Prihlás sa znova.",
+      "forbidden": "Na túto akciu nemáš oprávnenie.",
+      "invalid_credentials": "Nesprávne meno alebo heslo.",
+      "too_many_attempts": "Príliš veľa pokusov. Počkaj minútu.",
+      "exam_finished": "Písomku si už ukončil. Znova sa prihlásiť môžeš, len ak ti to povolí učiteľ."
+    },
+    "class": {
+      "not_found": "Trieda neexistuje."
+    },
+    "student": {
+      "not_found": "Žiak neexistuje."
+    },
+    "exam": {
+      "not_found": "Písomka neexistuje.",
+      "none_open": "Momentálne nie je otvorená žiadna písomka.",
+      "other_open": "Pre túto triedu je už otvorená iná písomka.",
+      "not_draft": "Písomka už bola spustená a nedá sa upravovať.",
+      "is_open": "Prebiehajúcu písomku nemožno zmazať. Najprv ju ukonči.",
+      "finished": "Písomku si už ukončil."
+    },
+    "task": {
+      "not_found": "Úloha neexistuje.",
+      "not_code": "Táto úloha nie je programovacia.",
+      "is_code": "Programovacia úloha sa odovzdáva cez Odovzdať.",
+      "language_required": "Úloha „{{title}}“ musí mať zvolený jazyk.",
+      "choices_required": "Úloha „{{title}}“ musí mať možnosti a)–d).",
+      "reference_sql_required": "Každý test SQL úlohy „{{title}}“ musí mať vzorové riešenie."
+    },
+    "runner": {
+      "busy": "Predchádzajúce spustenie ešte beží.",
+      "internal": "Kód sa nepodarilo spustiť pre chybu servera."
+    },
+    "submit": {
+      "cooldown_one": "Ďalšie odovzdanie bude možné o {{count}} sekundu.",
+      "cooldown_few": "Ďalšie odovzdanie bude možné o {{count}} sekundy.",
+      "cooldown_other": "Ďalšie odovzdanie bude možné o {{count}} sekúnd."
+    },
+    "submission": {
+      "not_found": "Odovzdanie neexistuje."
+    }
+  },
+  "session": {
+    "revoked": {
+      "replaced": "Prihlásil si sa na inom zariadení.",
+      "logout": "Bol si odhlásený.",
+      "teacher": "Učiteľ ťa odhlásil.",
+      "password_reset": "Heslo bolo zmenené. Prihlás sa znova.",
+      "invalid": "Prihlásenie vypršalo. Prihlás sa znova.",
+      "finished": "Písomku si ukončil."
+    }
+  },
+  "verdict": {
+    "OK": "Správne",
+    "WA": "Nesprávny výstup",
+    "RE": "Chyba počas behu",
+    "TLE": "Prekročený časový limit",
+    "MLE": "Prekročený pamäťový limit",
+    "SE": "Chyba sandboxu"
+  },
+  "grade": {
+    "passed": "Prešlo {{passed}} z {{total}} testov."
+  },
+  "teacher": {
+    "app": {
+      "title": "Písomky s compilerom"
+    },
+    "nav": {
+      "exams": "Písomky",
+      "classes": "Triedy",
+      "logout": "Odhlásiť",
+      "language": "Jazyk",
+      "docs": "Návod"
+    },
+    "error": {
+      "network": "Server je nedostupný. Skontroluj pripojenie."
+    },
+    "common": {
+      "loading": "Načítavam…",
+      "save": "Uložiť",
+      "delete": "Zmazať",
+      "edit": "Upraviť",
+      "view": "Zobraziť",
+      "close": "Zavrieť"
+    },
+    "login": {
+      "username": "Meno",
+      "password": "Heslo",
+      "submit": "Prihlásiť"
+    },
+    "classes": {
+      "title": "Triedy",
+      "name": "Názov triedy",
+      "namePlaceholder": "napr. III.A informatika",
+      "create": "Vytvoriť triedu",
+      "students": "Žiaci",
+      "empty": "Zatiaľ nemáš žiadnu triedu."
+    },
+    "students": {
+      "name": "Meno",
+      "add": "Pridať žiakov",
+      "addHelp": "Jedno meno na riadok. Každý žiak dostane prihlasovacie meno a heslo.",
+      "create": "Vytvoriť účty",
+      "empty": "V triede zatiaľ nie sú žiaci.",
+      "lastSeen": "Naposledy pripojený",
+      "newCredentials": "Prihlasovacie údaje",
+      "print": "Vytlačiť lístky",
+      "credentialsOnce": "Heslá sa zobrazia iba teraz. Vytlač ich alebo si ich zapíš.",
+      "resetPassword": "Nové heslo",
+      "resetConfirm": "Vygenerovať nové heslo pre {{name}}? Žiak bude odhlásený.",
+      "logout": "Odhlásiť",
+      "logoutConfirm": "Odhlásiť žiaka {{name}}? Napr. aby sa mohol prihlásiť na inom počítači."
+    },
+    "exams": {
+      "title": "Písomky",
+      "new": "Nová písomka",
+      "empty": "Zatiaľ nemáš žiadnu písomku.",
+      "name": "Názov",
+      "class": "Trieda",
+      "status": "Stav",
+      "opened": "Otvorená",
+      "live": "Priebeh",
+      "results": "Výsledky",
+      "copy": "Kopírovať",
+      "statuses": {
+        "draft": "Koncept",
+        "open": "Prebieha",
+        "closed": "Ukončená"
+      },
+      "open": "Spustiť písomku",
+      "openConfirm": "Spustiť písomku? Žiaci ju uvidia hneď a úlohy sa už nebudú dať meniť.",
+      "close": "Ukončiť písomku",
+      "closeConfirm": "Ukončiť písomku? Žiaci už nebudú môcť odovzdávať a spustí sa finálne hodnotenie na skrytých testoch.",
+      "deleteConfirm": "Natrvalo zmazať písomku „{{title}}“ so všetkými odovzdaniami a záznamami?"
+    },
+    "editor": {
+      "newTitle": "Nová písomka",
+      "editTitle": "Úprava písomky",
+      "unsaved": "Neuložené zmeny",
+      "export": "Exportovať JSON",
+      "import": "Importovať JSON",
+      "importFailed": "Súbor sa nepodarilo načítať.",
+      "noClasses": "Najprv vytvor triedu.",
+      "readOnly": "Písomka už bola spustená, preto sa nedá upravovať. Môžeš ju skopírovať ako nový koncept.",
+      "editorTier": "Funkcie editora",
+      "tiers": {
+        "plain": "Čistý text",
+        "highlight": "Zvýrazňovanie syntaxe",
+        "autocomplete": "Dopĺňanie kódu",
+        "docs": "Dopĺňanie + dokumentácia"
+      },
+      "cooldown": "Pauza medzi odovzdaniami (s)",
+      "showTestsPanel": "Žiaci vidia panel testov",
+      "taskN": "Úloha {{n}}",
+      "kinds": {
+        "code": "programovanie",
+        "choice": "výber a)–d)",
+        "fill": "doplňovačka"
+      },
+      "moveUp": "Posunúť vyššie",
+      "moveDown": "Posunúť nižšie",
+      "removeTaskConfirm": "Odstrániť túto úlohu?",
+      "taskTitle": "Názov úlohy",
+      "points": "Body",
+      "body": "Zadanie",
+      "language": "Jazyk",
+      "timeLimit": "Časový limit (ms)",
+      "memoryLimit": "Pamäťový limit (MB)",
+      "default": "predvolený",
+      "starterCode": "Počiatočný kód",
+      "sqlTemplate": "SQL databáza úlohy (CREATE TABLE + INSERT)",
+      "tests": "Testy",
+      "testsHelp": "Program dostane vstup na štandardný vstup a jeho výstup sa porovná s očakávaným. Skryté testy sa použijú až pri finálnom hodnotení.",
+      "testsHelpSql": "Výsledok žiakovho dopytu sa porovná s výsledkom vzorového riešenia. Pri INSERT/UPDATE úlohách zadaj kontrolný dopyt.",
+      "testN": "Test {{n}}",
+      "hidden": "Skrytý",
+      "input": "Vstup",
+      "expectedOutput": "Očakávaný výstup",
+      "compareMode": "Porovnanie",
+      "compare": {
+        "trim": "Ignorovať medzery na koncoch riadkov",
+        "tokens": "Iba slová/čísla (medzery nevadia)",
+        "exact": "Presne"
+      },
+      "referenceSql": "Vzorové riešenie",
+      "checkSql": "Kontrolný dopyt (nepovinné)",
+      "setupSql": "Extra dáta pre tento test (nepovinné)",
+      "ordered": "Na poradí riadkov záleží",
+      "hint": "Nápoveda pri neúspechu (uvidí ju žiak)",
+      "addTest": "Pridať test",
+      "choices": "Možnosti",
+      "choicesHelp": "Zaškrtni správne odpovede.",
+      "addChoice": "Pridať možnosť",
+      "acceptedAnswers": "Akceptované odpovede (jedna na riadok, veľkosť písmen nevadí)",
+      "addCode": "+ Programovacia úloha",
+      "addChoiceTask": "+ Výber a)–d)",
+      "addFill": "+ Doplňovačka",
+      "duplicatesSummary": "Niektoré testy majú rovnaký vstup ako iný test (úlohy {{tasks}}). Testujú to isté, zváž ich zmenu.",
+      "duplicateOf": "rovnaký vstup ako test {{tests}}",
+      "duplicateConflict": "rovnaký vstup ako test {{tests}}, ale iný očakávaný výstup — testy si odporujú",
+      "phpHelp": "PHP: kód bez značky <?php sa spustí celý ako PHP (značku netreba písať). Ak kód obsahuje <?php alebo <?=, je to bežný PHP súbor: text mimo značiek (napr. HTML) sa vypíše tak, ako je."
+    },
+    "languages": {
+      "python": "Python",
+      "php": "PHP",
+      "csharp": "C#",
+      "sql": "SQL (MySQL)"
+    },
+    "live": {
+      "online_one": "Pripojený {{count}} z {{total}} žiakov",
+      "online_few": "Pripojení {{count}} z {{total}} žiakov",
+      "online_many": "Pripojených {{count}} z {{total}} žiakov",
+      "online_other": "Pripojených {{count}} z {{total}} žiakov",
+      "flags": "Podozrenia",
+      "flagFeed": "Záznam podozrení",
+      "showAll": "Zobraziť všetkých",
+      "replay": "Prehrať",
+      "isOnline": "Pripojený",
+      "isOffline": "Nepripojený",
+      "quietSince": "ticho od {{time}}",
+      "taskCell": "Spustení: {{runs}}, odovzdaní: {{grades}}",
+      "legend": "Čísla v stĺpcoch úloh: najlepší počet úspešných testov (po ukončení finálne hodnotenie). ✓ = odpoveď vyplnená, … = zatiaľ len spúšťal.",
+      "finished": "ukončil o {{time}}",
+      "finishedHelp": "Žiak písomku ukončil sám v aplikácii. Kód z editora sa ohodnotil a znova sa prihlásiť nemôže.",
+      "unfinish": "Povoliť znova",
+      "unfinishConfirm": "Povoliť žiakovi {{name}} znova sa prihlásiť a pokračovať v písomke?"
+    },
+    "flags": {
+      "none": "Žiadne podozrenia.",
+      "disclaimer": "Podozrenia sú stopy, nie dôkazy. Over si ich v prehrávaní.",
+      "severity1": "Nízka závažnosť",
+      "severity2": "Stredná závažnosť",
+      "severity3": "Vysoká závažnosť",
+      "d": {
+        "chars_one": "{{count}} znak",
+        "chars_few": "{{count}} znaky",
+        "chars_many": "{{count}} znakov",
+        "chars_other": "{{count}} znakov",
+        "seconds": "{{n}} s"
+      },
+      "reason": {
+        "foreground": "iné okno v popredí",
+        "desktop": "iná plocha",
+        "foreign": "iný program na skúškovej ploche",
+        "minimized": "minimalizované",
+        "covered": "prekryté",
+        "locked": "zamknutý počítač",
+        "blur": "stratil fokus",
+        "hidden": "skryté"
+      },
+      "source": {
+        "native": "systémová kontrola",
+        "web": "kontrola v aplikácii"
+      }
+    },
+    "results": {
+      "total": "Spolu",
+      "exportCsv": "Export CSV",
+      "pending": "hodnotí sa…",
+      "openNotice": "Písomka ešte prebieha. Body za programovanie sa určia po ukončení (finálne hodnotenie na všetkých testoch).",
+      "phase": {
+        "compile": "chyba kompilácie",
+        "error": "chyba servera"
+      }
+    },
+    "replay": {
+      "task": "Úloha",
+      "noEvents": "Žiak počas písomky nič nenapísal.",
+      "play": "Prehrať",
+      "pause": "Pauza",
+      "back": "O krok späť",
+      "forward": "O krok dopredu",
+      "position": "Pozícia v zázname",
+      "speed": "Rýchlosť",
+      "frame": "krok {{n}} / {{total}}",
+      "paste": "vložené",
+      "submissions": "Spustenia a odovzdania",
+      "noSubmissions": "Žiadne.",
+      "submissionAt": "Kód z {{time}}",
+      "backToReplay": "Späť na prehrávanie",
+      "compileError": "chyba kompilácie",
+      "stdin": "Vstup",
+      "modes": {
+        "run": "spustenie",
+        "grade": "odovzdanie",
+        "final": "finálne"
+      },
+      "status": {
+        "queued": "čaká",
+        "running": "beží",
+        "error": "chyba"
+      },
+      "graphLabel": "Graf dĺžky kódu v čase s vyznačenými udalosťami",
+      "legend": {
+        "length": "dĺžka kódu",
+        "paste": "vloženie (v aplikácii)",
+        "blocked": "blokované vloženie",
+        "out": "mimo okna",
+        "submit": "odovzdanie",
+        "flag": "podozrenie",
+        "question": "otvorená úloha"
+      },
+      "range": "Časový úsek:",
+      "from": "od",
+      "to": "do",
+      "studentTest": "Písomka žiaka",
+      "wholeExam": "Celá písomka",
+      "zoomHelp": "Ťahaním v grafe priblížiš úsek, kliknutím skočíš na čas.",
+      "openNow": "(žiak mal vtedy otvorenú úlohu {{task}})",
+      "finals": "Záverečné hodnotenie",
+      "visibleTests": "viditeľné",
+      "hiddenTests": "skryté"
+    },
+    "reference": {
+      "title": "Vzorové riešenie",
+      "code": "Tvoje riešenie úlohy (žiaci ho nevidia)",
+      "placeholder": "Sem napíš program, ktorý úlohu správne rieši…",
+      "help": "Vzorové riešenie sa spustí na vstupoch testov v tom istom sandboxe ako kód žiakov. Jeho výstupy sa doplnia ako očakávané výstupy a uvidíš, koľko času a pamäte potrebovalo, aby si vedel nastaviť limity.",
+      "running": "Spúšťa sa…",
+      "generate": "Vygenerovať očakávané výstupy a zmerať",
+      "bulkTitle": "Pridať viac testov naraz",
+      "bulkHelp": "Vlož vstupy testov, každý test oddeľ riadkom „---“. Ak máš vzorové riešenie, očakávané výstupy sa doplnia hneď.",
+      "bulkAddRun": "Pridať testy a vygenerovať výstupy",
+      "bulkAdd": "Pridať testy",
+      "compileError": "Vzorové riešenie sa nedá skompilovať:",
+      "test": "Test",
+      "result": "Výsledok",
+      "time": "Čas",
+      "memory": "Pamäť",
+      "outputSet": "výstup doplnený",
+      "someFailed_one": "{{count}} test neprebehol správne, jeho očakávaný výstup sa nezmenil. Skontroluj vstup alebo riešenie.",
+      "someFailed_few": "{{count}} testy neprebehli správne, ich očakávané výstupy sa nezmenili. Skontroluj vstupy alebo riešenie.",
+      "someFailed_many": "{{count}} testu neprebehlo správne, ich očakávané výstupy sa nezmenili. Skontroluj vstupy alebo riešenie.",
+      "someFailed_other": "{{count}} testov neprebehlo správne, ich očakávané výstupy sa nezmenili. Skontroluj vstupy alebo riešenie.",
+      "max": "Najviac: {{time}} s, {{mem}} MB.",
+      "suggested": "Odporúčané limity: {{time}} ms, {{mem}} MB",
+      "useLimits": "Použiť tieto limity"
+    }
+  },
+  "flag": {
+    "paste_blocked": "Blokované vloženie zvonka",
+    "shortcut_blocked": "Blokovaná skratka",
+    "left_window": "Opustil okno",
+    "window_sources_disagree": "Kontroly okna sa nezhodujú",
+    "burst_insert": "Náhle vloženie veľa textu",
+    "document_diverged": "Dokument sa líši od histórie úprav",
+    "sequence_gap": "Chýbajúce udalosti (medzera)",
+    "heartbeat_missing": "Klient prestal odpovedať",
+    "heartbeat_resumed": "Klient znova odpovedá",
+    "session_replaced": "Prihlásenie z iného zariadenia",
+    "anticheat_vm": "Virtuálny počítač",
+    "anticheat_network": "Ďalšia sieť / internet",
+    "anticheat_llm": "Lokálny jazykový model (AI)",
+    "anticheat_capture": "Softvér na zdieľanie / snímanie obrazovky",
+    "malformed_event": "Poškodená udalosť"
+  },
+  "student": {
+    "app": {
+      "title": "Písomka"
+    },
+    "language": "Jazyk",
+    "logout": "Odhlásiť sa",
+    "quit": "Ukončiť aplikáciu",
+    "offline": "Spojenie so serverom sa prerušilo. Pracuj ďalej, údaje sa odošlú po obnovení.",
+    "error": {
+      "network": "Server je nedostupný. Skontroluj, či si pripojený na Wi-Fi písomky."
+    },
+    "login": {
+      "username": "Prihlasovacie meno",
+      "password": "Heslo",
+      "submit": "Prihlásiť sa"
+    },
+    "waiting": {
+      "title": "Čaká sa na písomku",
+      "text": "Ahoj {{name}}! Písomka sa spustí, keď ju učiteľ otvorí."
+    },
+    "ended": {
+      "title": "Písomka skončila",
+      "text": "Ďakujeme, {{name}}. Tvoje odpovede sú uložené."
+    },
+    "tasks": "Úlohy",
+    "assignment": "Zadanie",
+    "points_one": "{{count}} bod",
+    "points_few": "{{count}} body",
+    "points_many": "{{count}} bodu",
+    "points_other": "{{count}} bodov",
+    "languages": {
+      "python": "Python",
+      "php": "PHP",
+      "csharp": "C#",
+      "sql": "SQL (MySQL)"
+    },
+    "choiceHelp": "Vyber správne odpovede (môže ich byť viac).",
+    "answer": "Odpoveď",
+    "saved": "Odpoveď uložená.",
+    "console": {
+      "title": "Konzola",
+      "input": "Vstup programu",
+      "run": "Spustiť",
+      "submit": "Odovzdať",
+      "submitIn_one": "Odovzdať o {{count}} s",
+      "submitIn_few": "Odovzdať o {{count}} s",
+      "submitIn_many": "Odovzdať o {{count}} s",
+      "submitIn_other": "Odovzdať o {{count}} s",
+      "running": "Beží…",
+      "empty": "Tu uvidíš výstup programu a chyby. „Spustiť“ použije vstup nižšie, „Odovzdať“ kód otestuje.",
+      "emptySql": "Tu uvidíš výsledok dopytu. „Spustiť“ ho vykoná na databáze úlohy, „Odovzdať“ ho otestuje."
+    },
+    "result": {
+      "compile": "Chyba kompilácie",
+      "noOutput": "(žiadny výstup)",
+      "noRows": "Dopyt nevrátil žiadne riadky.",
+      "rows_one": "{{count}} riadok",
+      "rows_few": "{{count}} riadky",
+      "rows_many": "{{count}} riadku",
+      "rows_other": "{{count}} riadkov",
+      "truncated": "zobrazená len časť",
+      "seeTests": "Podrobnosti sú v testoch pod editorom."
+    },
+    "tests": {
+      "title": "Testy",
+      "none_one": "Úloha má {{count}} viditeľný test. Výsledky uvidíš po odovzdaní.",
+      "none_few": "Úloha má {{count}} viditeľné testy. Výsledky uvidíš po odovzdaní.",
+      "none_many": "Úloha má {{count}} viditeľného testu. Výsledky uvidíš po odovzdaní.",
+      "none_other": "Úloha má {{count}} viditeľných testov. Výsledky uvidíš po odovzdaní.",
+      "wrong": "Nesprávne",
+      "unavailable": "Výsledok testov nie je k dispozícii."
+    },
+    "prevTask": "Predchádzajúca úloha",
+    "nextTask": "Ďalšia úloha",
+    "taskOf": "{{n}}/{{total}}",
+    "finish": {
+      "button": "Ukončiť písomku",
+      "title": "Ukončiť písomku a zavrieť aplikáciu?",
+      "warning": "Písomka sa ti ukončí a už sa do nej nebudeš môcť znova prihlásiť. Toto sa nedá vrátiť späť.",
+      "graded": "Ohodnotí sa kód, ktorý máš teraz v editore pri každej úlohe, a odpovede, ktoré sú uložené.",
+      "cancel": "Pokračovať v písomke",
+      "confirm": "Ukončiť a zavrieť",
+      "ending": "Ukončuje sa…"
+    },
+    "phpHint": "značku <?php písať netreba"
+  },
+  "tests": {
+    "testN": "Test {{n}}",
+    "pending": "zatiaľ neodovzdané",
+    "skipped": "nespustený"
+  }
+}

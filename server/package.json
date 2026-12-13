@@ -1,0 +1,22 @@
+{
+  "name": "@pisomky/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts",
+    "check": "tsc --noEmit -p .",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@fastify/websocket": "^11.3.0",
+    "fastify": "^5.12.0",
+    "mysql2": "^3.26.0",
+    "zod": "^4.6.0",
+    "@fastify/static": "^11.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.0",
+    "typescript": "^7.0.2",
+    "@types/ws": "^8.18.0"
+  }
+}

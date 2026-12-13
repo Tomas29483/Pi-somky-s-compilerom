@@ -1,1 +1,96 @@
-# Pisomky-s-compilerom
+# Písomky s compilerom
+
+In-class coding exams: students write code in a desktop client, a local server (Raspberry Pi)
+compiles and tests it in a sandbox. See `AGENTS.md` for the design.
+
+## Layout
+
+```
+server/          Node.js server (TypeScript, run directly by Node 26 — no build step)
+  src/runner/    isolate sandbox, per-language pipelines (Python, PHP, C#), SQL runner, job queue
+  src/http/      REST API (auth, teacher, student) and the student websocket (telemetry, results)
+  migrations/    MySQL schema
+  test/          unit tests, sandbox smoke test and end-to-end test (run on the Pi)
+client/          student client: React + Monaco UI (src/), Tauri 2 / Rust side (src-tauri/)
+teacher-ui/      teacher web UI (React + Vite), built into teacher-ui/dist and served by the server at /
+shared/src/      code shared by server and clients (telemetry event format, replay reconstruction)
+shared/i18n/     translation files (server sends message keys, clients translate)
+deploy/pi/       Raspberry Pi provisioning and deployment
+```
+
+## Server setup (Raspberry Pi 5, Debian 13)
+
+```bash
+scp deploy/pi/provision.sh pisomkar@192.168.100.53:
+ssh -t pisomkar@192.168.100.53 'sudo bash provision.sh'   # then reboot once if it says so
+deploy/pi/deploy.sh                                        # copies the repo and (re)starts the service
+ssh -t pisomkar@192.168.100.53 'sudo -u pisomky env -C /srv/pisomky/app/server $(sudo cat /etc/pisomky/server.env | xargs) node src/cli.ts create-teacher ucitel "Meno Učiteľa"'
+```
+
+The server listens only on the exam network (`https://192.168.10.10`). Its certificate is
+self-signed; `install-app.sh` prints the public-key hash that the client pins. Teachers open
+the web UI at `https://192.168.10.10/` from a computer on the exam network (accept the
+certificate warning once).
+
+## Development
+
+```bash
+npm install
+cd server && npm run check && npm test
+```
+
+Teacher UI against the Pi, from the laptop (the dev server proxies `/api` and `/ws` through the tunnel):
+
+```bash
+ssh -N -L 8443:192.168.10.10:443 pisomkar@192.168.100.53
+```
+
+```bash
+npm run dev -w teacher-ui     # http://localhost:5173
+```
+
+`deploy/pi/deploy.sh` builds the UI before copying the repo to the Pi.
+
+### Student client
+
+UI in a browser, against the Pi through the same tunnel (uses fetch/WebSocket through the Vite
+proxy; no lockdown, anticheat or pinning, those are in the Rust side):
+
+```bash
+npm run dev -w client         # http://localhost:5174
+```
+
+After upgrading `monaco-editor`, regenerate the trimmed Monaco entry (exam languages only):
+
+```bash
+npm run gen:monaco -w client
+```
+
+The Windows app is built **on Windows** (Rust with the MSVC toolchain; Node 26). The server
+address and the pinned key are compiled in; the defaults are `https://192.168.10.10` and the
+current Pi certificate's pin. Override them when the certificate changes:
+
+```powershell
+$env:PISOMKY_SPKI_PIN = "<pin printed by install-app.sh>"   # optional
+npm install
+npm run tauri -w client -- build                            # NSIS installer with offline WebView2
+```
+
+The installer lands in `client/src-tauri/target/release/bundle/nsis/` and contains the
+offline WebView2 runtime installer, so it installs without internet. Install it on student
+laptops before the exam.
+
+A release build runs on its own Windows desktop (kiosk mode, like Safe Exam Browser): when it
+starts, the screen switches to a desktop with only the exam client on it, and quitting the
+client switches back. Debug builds stay on the normal desktop unless `PISOMKY_KIOSK=1` is set.
+If the client crashes, the reason is in `%TEMP%\pisomky-client-crash.log`.
+
+The exe alone (no installer) can also be cross-compiled on Linux with cargo-xwin:
+
+```bash
+XWIN_ACCEPT_LICENSE=1 npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --no-bundle
+```
+
+For a debug build on Windows (`npm run tauri -w client -- dev`) the server address can be
+changed at run time with `PISOMKY_SERVER` (for example `https://127.0.0.1:8443` through the
+tunnel); release builds ignore it. The pin always applies.
