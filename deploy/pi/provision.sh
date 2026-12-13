@@ -68,38 +68,7 @@ net.ipv4.conf.all.send_redirects = 0
 EOF
 sysctl --system >/dev/null
 
-cat > /etc/nftables.conf <<EOF
-#!/usr/sbin/nft -f
-# Managed by pisomky provision.sh
-flush ruleset
-
-table inet pisomky {
-  chain input {
-    type filter hook input priority 0; policy drop;
-    ct state established,related accept
-    ct state invalid drop
-    iif lo accept
-    meta l4proto { icmp, ipv6-icmp } accept
-    # DHCP client on the management side
-    iifname "$MGMT_IF" udp sport 67 udp dport 68 accept
-    # Management: SSH only from the management interface (to become VPN-only)
-    iifname "$MGMT_IF" tcp dport 22 accept
-    # Exam services: only on the exam interface
-    iifname "$EXAM_IF" ip saddr $EXAM_NET tcp dport $EXAM_PORT accept
-  }
-  chain forward {
-    type filter hook forward priority 0; policy drop;
-  }
-  chain output {
-    type filter hook output priority 0; policy accept;
-    # Nothing leaves on the exam interface except to the exam network
-    oifname "$EXAM_IF" ip daddr != $EXAM_NET drop
-  }
-}
-EOF
-nft -c -f /etc/nftables.conf
-systemctl enable nftables
-systemctl restart nftables
+EXAM_IF=$EXAM_IF EXAM_NET=$EXAM_NET EXAM_PORT=$EXAM_PORT MGMT_IF=$MGMT_IF bash "$SCRIPT_DIR/firewall.sh"
 
 # Static exam address, no default route via the exam router
 bash "$SCRIPT_DIR/exam-network.sh"

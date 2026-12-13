@@ -9,7 +9,8 @@ const Login = z.object({
   client: z.record(z.string(), z.unknown()).optional(),
 });
 
-export async function authRoutes(app: FastifyInstance) {
+/** Login and session checks for one side: only that side's accounts can log in on it. */
+export async function authRoutes(app: FastifyInstance, opts: { role: 'teacher' | 'student' }) {
   const d = deps(app);
 
   // simple per-IP throttle against password guessing on the exam network
@@ -17,6 +18,7 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.post('/login', async (req) => {
     const body = Login.parse(req.body);
+    if (body.role !== opts.role) throw new ApiError(403, 'error.auth.forbidden');
     const now = Date.now();
     const a = attempts.get(req.ip);
     if (a && a.n >= 10 && a.until > now) throw new ApiError(429, 'error.auth.too_many_attempts');
@@ -50,6 +52,5 @@ export async function authRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  app.get('/me/teacher', { preHandler: requireRole('teacher') }, async (req) => principal(req));
-  app.get('/me/student', { preHandler: requireRole('student') }, async (req) => principal(req));
+  app.get(`/me/${opts.role}`, { preHandler: requireRole(opts.role) }, async (req) => principal(req));
 }

@@ -49,14 +49,30 @@ jobs.onDone = async (j) => {
   });
 };
 
-const app = await buildApp({ config, db, sessions, jobs, hub });
+const deps = { config, db, sessions, jobs, hub };
+const studentApp = await buildApp(deps, 'student');
+const teacherApp = await buildApp(deps, 'teacher');
 const recovered = await jobs.recover();
-if (recovered) app.log.info(`re-queued ${recovered} unfinished submissions`);
-await app.listen({ host: config.host, port: config.port });
+if (recovered) studentApp.log.info(`re-queued ${recovered} unfinished submissions`);
+// teacher side: internet-side network; student side: exam network only (config.ts).
+// The teacher side starts first and does not depend on the exam network: exams can be prepared
+// while the access point is off. The student side waits for the exam address to appear.
+await teacherApp.listen({ host: config.teacherHost, port: config.teacherPort });
+for (let warned = false; ;) {
+  try {
+    await studentApp.listen({ host: config.host, port: config.port });
+    break;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'EADDRNOTAVAIL') throw e;
+    if (!warned) studentApp.log.warn(`exam address ${config.host} not up yet (is the exam network connected?); retrying`);
+    warned = true;
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}
 
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.on(sig, async () => {
-    await app.close();
+    await Promise.all([studentApp.close(), teacherApp.close()]);
     await sql.close();
     await db.close();
     process.exit(0);

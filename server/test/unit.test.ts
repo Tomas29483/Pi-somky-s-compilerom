@@ -75,3 +75,34 @@ test('input bounds: checks and generated inputs', async () => {
   // existing inputs are skipped; tiny ranges give fewer than asked
   assert.deepEqual(generateInputs([{ name: 'n', type: 'int', min: 1, max: 2 }], 5, ['1\n']), ['2\n']);
 });
+
+test('student and teacher listeners serve only their own side', async () => {
+  const { buildApp, onExamNetwork } = await import('../src/http/app.ts');
+  const { config } = await import('../src/config.ts');
+  const cfg = { ...config, tls: false, uiDir: '/nonexistent' };
+  const logins: string[] = [];
+  const deps = {
+    config: cfg, db: {}, jobs: {}, hub: {},
+    sessions: { login: async (role: string) => { logins.push(role); return null; }, resolve: async () => null },
+  } as never;
+  const student = await buildApp(deps, 'student');
+  const teacher = await buildApp(deps, 'teacher');
+  const login = (app: typeof student, role: string) =>
+    app.inject({ method: 'POST', url: '/api/auth/login', payload: { role, username: 'a', password: 'b' } });
+
+  assert.equal((await student.inject({ url: '/api/teacher/exams' })).statusCode, 404);
+  assert.equal((await student.inject({ url: '/api/auth/me/teacher' })).statusCode, 404);
+  assert.equal((await login(student, 'teacher')).statusCode, 403);
+  assert.equal((await login(student, 'student')).statusCode, 401);
+  assert.equal((await teacher.inject({ url: '/api/student/exam' })).statusCode, 404);
+  assert.equal((await teacher.inject({ url: '/ws' })).statusCode, 404);
+  assert.equal((await login(teacher, 'student')).statusCode, 403);
+  assert.equal((await login(teacher, 'teacher')).statusCode, 401);
+  assert.deepEqual(logins, ['student', 'teacher']);
+  await Promise.all([student.close(), teacher.close()]);
+
+  assert.equal(onExamNetwork('192.168.10.57', '192.168.10.10'), true);
+  assert.equal(onExamNetwork('::ffff:192.168.10.1', '192.168.10.10'), true);
+  assert.equal(onExamNetwork('192.168.100.110', '192.168.10.10'), false);
+  assert.equal(onExamNetwork('127.0.0.1', '192.168.10.10'), false);
+});

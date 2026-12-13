@@ -85,6 +85,7 @@ function sk(): Section[] {
       id: 'overview', title: 'Ako to funguje',
       body: <>
         <p>Žiaci píšu písomku v aplikácii <strong>Písomky</strong> na Windows notebookoch pripojených na Wi-Fi písomky. Kód sa spúšťa na serveri (Raspberry Pi) v izolovanom sandboxe, takže na notebookoch nemusí byť nainštalovaný žiadny kompilátor.</p>
+        <p>Toto rozhranie pre učiteľa funguje len z bežnej siete s internetom (Wi-Fi, na ktorej je server), napr. <code>https://192.168.100.53</code> – z Wi-Fi písomky sa naň nedá dostať, žiaci ho teda neuvidia. Písomky sa dajú pripravovať aj vtedy, keď je router písomky vypnutý.</p>
         <ol>
           <li><strong>Triedy</strong> – vytvor triedu a pridaj žiakov. Heslá sa zobrazia iba raz, vytlač si ich.</li>
           <li><strong>Písomky → Nová písomka</strong> – zadaj úlohy, testy a vzorové riešenia.</li>
@@ -259,6 +260,7 @@ function en(): Section[] {
       id: 'overview', title: 'How it works',
       body: <>
         <p>Students take the exam in the <strong>Písomky</strong> app on Windows laptops connected to the exam Wi-Fi. Code runs on the server (Raspberry Pi) in an isolated sandbox, so the laptops need no compilers.</p>
+        <p>This teacher interface works only from the ordinary network with internet (the Wi-Fi the server is on), e.g. <code>https://192.168.100.53</code> – it cannot be reached from the exam Wi-Fi, so students never see it. Exams can be prepared even while the exam router is off.</p>
         <ol>
           <li><strong>Classes</strong> – create a class and add students. Passwords are shown once; print them.</li>
           <li><strong>Exams → New exam</strong> – enter the tasks, tests and reference solutions.</li>

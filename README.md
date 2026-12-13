@@ -27,10 +27,14 @@ deploy/pi/deploy.sh                                        # copies the repo and
 ssh -t pisomkar@192.168.100.53 'sudo -u pisomky env -C /srv/pisomky/app/server $(sudo cat /etc/pisomky/server.env | xargs) node src/cli.ts create-teacher ucitel "Meno Učiteľa"'
 ```
 
-The server listens only on the exam network (`https://192.168.10.10`). Its certificate is
-self-signed; `install-app.sh` prints the public-key hash that the client pins. Teachers open
-the web UI at `https://192.168.10.10/` from a computer on the exam network (accept the
-certificate warning once).
+The server has two sides, each on its own network:
+
+- **Student side** (student API + websocket): only on the exam network, `https://192.168.10.10`.
+  Its certificate is self-signed; `install-app.sh` prints the public-key hash that the client pins.
+- **Teacher side** (web UI + teacher API): only on the internet-connected network (the Pi's Wi-Fi),
+  `https://<Pi's Wi-Fi address>/`, e.g. `https://192.168.100.53/` (the firewall redirects 443 on
+  the Wi-Fi to the teacher listener on 8443). Not reachable from the exam network. Its own self-signed certificate; `install-app.sh` prints its SHA-256
+  fingerprint to compare with the browser's warning, accepted once.
 
 ## Development
 
@@ -39,11 +43,8 @@ npm install
 cd server && npm run check && npm test
 ```
 
-Teacher UI against the Pi, from the laptop (the dev server proxies `/api` and `/ws` through the tunnel):
-
-```bash
-ssh -N -L 8443:192.168.10.10:443 pisomkar@192.168.100.53
-```
+Teacher UI against the Pi, from a laptop on the same network as the Pi's Wi-Fi (the dev server
+proxies `/api` to the teacher side, `https://192.168.100.53`; set `API_TARGET` for another address):
 
 ```bash
 npm run dev -w teacher-ui     # http://localhost:5173
@@ -53,8 +54,12 @@ npm run dev -w teacher-ui     # http://localhost:5173
 
 ### Student client
 
-UI in a browser, against the Pi through the same tunnel (uses fetch/WebSocket through the Vite
+UI in a browser, against the Pi's student side through a tunnel (uses fetch/WebSocket through the Vite
 proxy; no lockdown, anticheat or pinning, those are in the Rust side):
+
+```bash
+ssh -N -L 8443:192.168.10.10:443 pisomkar@192.168.100.53
+```
 
 ```bash
 npm run dev -w client         # http://localhost:5174

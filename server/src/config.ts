@@ -14,11 +14,21 @@ function int(name: string, def: number): number {
 }
 
 export const config = {
-  /** Exam-network address only; never 0.0.0.0 (see AGENTS.md "Network") */
+  // Two listeners (see AGENTS.md "Network"):
+  // - student side: student API + websocket, on the exam-network address only (never 0.0.0.0);
+  //   its certificate is pinned in the client
+  // - teacher side: teacher UI + API, for the internet-side network. Bound to every address
+  //   because that side gets its address by DHCP; the firewall redirects 443 on the
+  //   internet-side interface to this port and accepts nothing else for it, and the app also
+  //   refuses anything to/from the exam network. Teachers open https://<Wi-Fi address>/.
   host: str('HOST', '192.168.10.10'),
   port: int('PORT', 443),
   tlsCert: str('TLS_CERT', '/etc/pisomky/tls/server.crt'),
   tlsKey: str('TLS_KEY', '/etc/pisomky/tls/server.key'),
+  teacherHost: str('TEACHER_HOST', '0.0.0.0'),
+  teacherPort: int('TEACHER_PORT', 8443),
+  teacherTlsCert: str('TEACHER_TLS_CERT', '/etc/pisomky/tls/teacher.crt'),
+  teacherTlsKey: str('TEACHER_TLS_KEY', '/etc/pisomky/tls/teacher.key'),
   /** set TLS=0 only for local development behind an SSH tunnel */
   tls: str('TLS', '1') !== '0',
 
@@ -29,7 +39,7 @@ export const config = {
     database: str('MYSQL_DATABASE', 'pisomky'),
   },
 
-  /** built teacher web UI (npm run build -w teacher-ui); served at / */
+  /** built teacher web UI (npm run build -w teacher-ui); served at / on the teacher side */
   uiDir: str('UI_DIR', fileURLToPath(new URL('../../teacher-ui/dist/', import.meta.url))),
 
   stateDir: str('STATE_DIR', '/var/lib/pisomky'),

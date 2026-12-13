@@ -3,7 +3,7 @@ Description=Pisomky s compilerom exam server
 After=network-online.target mysqld.service isolate.service
 Wants=network-online.target
 Requires=mysqld.service isolate.service
-# eth0 may come up after us; keep retrying the bind
+# the student side retries its bind until eth0 is up; the teacher side does not wait for it
 StartLimitIntervalSec=0
 
 [Service]

@@ -53,20 +53,43 @@ export function requireRole(role: Role) {
   };
 }
 
+/** Which listener an app instance is: see config.ts. */
+export type Side = 'student' | 'teacher';
+
+/** True when the address is in the exam network (the /24 of the student-side address). */
+export function onExamNetwork(addr: string | undefined, examHost: string): boolean {
+  if (!addr) return false;
+  const a = addr.replace(/^::ffff:/, '');
+  const net = examHost.split('.').slice(0, 3).join('.') + '.';
+  return a.startsWith(net);
+}
+
 export function principal(req: FastifyRequest): Principal {
   if (!req.principal) throw new ApiError(401, 'error.auth.required');
   return req.principal;
 }
 
-export async function buildApp(deps: Deps): Promise<FastifyInstance> {
+export async function buildApp(deps: Deps, side: Side): Promise<FastifyInstance> {
   const c = deps.config;
+  const [cert, key] = side === 'student' ? [c.tlsCert, c.tlsKey] : [c.teacherTlsCert, c.teacherTlsKey];
   const app = Fastify({
-    logger: { level: 'info' },
+    logger: { level: 'info', base: { side } },
     bodyLimit: 2 * 1024 * 1024,
     trustProxy: false,
-    ...(c.tls ? { https: { cert: readFileSync(c.tlsCert), key: readFileSync(c.tlsKey) } } : {}),
+    ...(c.tls ? { https: { cert: readFileSync(cert), key: readFileSync(key) } } : {}),
   });
   app.decorate('deps', deps);
+
+  if (side === 'teacher') {
+    // The firewall already drops the teacher port on the exam interface; this is the second wall.
+    app.addHook('onRequest', async (req, reply) => {
+      if (onExamNetwork(req.socket.localAddress, c.host) || onExamNetwork(req.socket.remoteAddress, c.host)) {
+        req.log.warn({ ip: req.ip }, 'teacher side reached from the exam network; refused');
+        reply.code(403).send({ error: { key: 'error.auth.forbidden', params: {} } });
+        req.socket.destroy();
+      }
+    });
+  }
 
   app.setErrorHandler((err: unknown, _req: FastifyRequest, reply: FastifyReply) => {
     if (err instanceof ApiError) return reply.code(err.status).send({ error: { key: err.key, params: err.params } });
@@ -81,10 +104,13 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
 
   await app.register(websocket, { options: { maxPayload: 1024 * 1024 } });
   app.get('/api/health', async () => ({ ok: true }));
-  await app.register(authRoutes, { prefix: '/api/auth' });
-  await app.register(teacherRoutes, { prefix: '/api/teacher' });
-  await app.register(studentRoutes, { prefix: '/api/student' });
-  await app.register(wsRoutes);
+  await app.register(authRoutes, { prefix: '/api/auth', role: side });
+  if (side === 'teacher') {
+    await app.register(teacherRoutes, { prefix: '/api/teacher' });
+  } else {
+    await app.register(studentRoutes, { prefix: '/api/student' });
+    await app.register(wsRoutes);
+  }
 
   // Teacher web UI (static build, hash routing, so only index.html needs a fallback for /).
   app.addHook('onSend', async (req, reply, payload) => {
@@ -97,7 +123,9 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
     }
     return payload;
   });
-  if (existsSync(c.uiDir)) {
+  if (side === 'student') {
+    // nothing else here: students get the API only
+  } else if (existsSync(c.uiDir)) {
     await app.register(fastifyStatic, { root: c.uiDir, prefix: '/', index: ['index.html'], cacheControl: false,
       setHeaders: (res, path) => res.header('cache-control', path.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache') });
   } else {
