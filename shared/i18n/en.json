@@ -32,7 +32,8 @@
       "is_code": "Coding tasks are submitted with Submit.",
       "language_required": "Task “{{title}}” needs a language.",
       "choices_required": "Task “{{title}}” needs answer options a)–d).",
-      "reference_sql_required": "Every test of SQL task “{{title}}” needs a reference solution."
+      "reference_sql_required": "Every test of SQL task “{{title}}” needs a reference solution.",
+      "bounds_invalid": "The input range of task “{{title}}” has errors."
     },
     "runner": {
       "busy": "Your previous run is still in progress.",
@@ -334,7 +335,30 @@
       "someFailed_other": "{{count}} tests did not run correctly; their expected outputs were left as they were. Check the inputs or the solution.",
       "max": "Most used: {{time}} s, {{mem}} MB.",
       "suggested": "Suggested limits: {{time}} ms, {{mem}} MB",
-      "useLimits": "Use these limits"
+      "useLimits": "Use these limits",
+      "randomTitle": "Random tests from the input range",
+      "randomHelp": "The first test uses all minimums, the second all maximums, the rest are random. Inputs equal to existing tests are skipped.",
+      "randomCount": "Number of tests",
+      "randomHidden": "Add as hidden tests",
+      "randomAddRun": "Generate tests and run the reference solution",
+      "randomAdd": "Generate tests",
+      "randomNone": "First set the input range under the task instructions.",
+      "randomInvalid": "The input range under the instructions has errors.",
+      "randomFew": "The range is small – only {{added}} new inputs out of {{wanted}} were added."
+    },
+    "bounds": {
+      "title": "Input range",
+      "help": "Each row of the table is one line of the program's input, in this order. For text, \"From – To\" is its length; for a list, the range of each number. Students see the range under the instructions, and the reference solution section generates random tests from it.",
+      "add": "+ Add input line",
+      "name": "Name",
+      "type": "Type",
+      "min": "From",
+      "max": "To",
+      "count": "Count",
+      "countPlaceholder": "n or 10",
+      "line": "Line {{n}}",
+      "remove": "Remove line {{n}}",
+      "preview": "Students see under the instructions:"
     }
   },
   "flag": {
@@ -436,5 +460,29 @@
     "testN": "Test {{n}}",
     "pending": "not submitted yet",
     "skipped": "not run"
+  },
+  "bounds": {
+    "title": "Input and its range",
+    "help": "Each item is one line of input, in this order.",
+    "int": "{{name}} – whole number, {{min}} ≤ {{name}} ≤ {{max}}",
+    "decimal": "{{name}} – decimal number (with a dot), {{min}} ≤ {{name}} ≤ {{max}}",
+    "list": "{{name}} – {{count}} whole numbers separated by spaces, each from {{min}} to {{max}}",
+    "text": "{{name}} – text of lowercase letters a–z, length {{min}} to {{max}}",
+    "types": {
+      "int": "whole number",
+      "decimal": "decimal number",
+      "list": "list of whole numbers",
+      "text": "text (lowercase letters)"
+    },
+    "problem": {
+      "name": "Fill in a name.",
+      "nameTaken": "This name is already used.",
+      "range": "\"From\" must be less than or equal to \"To\".",
+      "integer": "Whole numbers, lists and text length need whole-number limits.",
+      "tooBig": "The values are too large.",
+      "length": "Text length must be from 0 to 100,000.",
+      "count": "The count must be a number or the name of a whole number higher in the table (e.g. n).",
+      "countRange": "The count must be from 0 to 100,000 (for a variable, its \"From\" and \"To\")."
+    }
   }
 }

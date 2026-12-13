@@ -32,7 +32,8 @@
       "is_code": "Programovacia úloha sa odovzdáva cez Odovzdať.",
       "language_required": "Úloha „{{title}}“ musí mať zvolený jazyk.",
       "choices_required": "Úloha „{{title}}“ musí mať možnosti a)–d).",
-      "reference_sql_required": "Každý test SQL úlohy „{{title}}“ musí mať vzorové riešenie."
+      "reference_sql_required": "Každý test SQL úlohy „{{title}}“ musí mať vzorové riešenie.",
+      "bounds_invalid": "Rozsah vstupu úlohy „{{title}}“ má chyby."
     },
     "runner": {
       "busy": "Predchádzajúce spustenie ešte beží.",
@@ -341,7 +342,30 @@
       "someFailed_other": "{{count}} testov neprebehlo správne, ich očakávané výstupy sa nezmenili. Skontroluj vstupy alebo riešenie.",
       "max": "Najviac: {{time}} s, {{mem}} MB.",
       "suggested": "Odporúčané limity: {{time}} ms, {{mem}} MB",
-      "useLimits": "Použiť tieto limity"
+      "useLimits": "Použiť tieto limity",
+      "randomTitle": "Náhodné testy z rozsahu vstupu",
+      "randomHelp": "Prvý test použije všetky minimá, druhý všetky maximá, ostatné sú náhodné. Vstupy rovnaké ako pri existujúcich testoch sa vynechajú.",
+      "randomCount": "Počet testov",
+      "randomHidden": "Pridať ako skryté testy",
+      "randomAddRun": "Vygenerovať testy a spustiť vzorové riešenie",
+      "randomAdd": "Vygenerovať testy",
+      "randomNone": "Najprv nastav rozsah vstupu pod zadaním úlohy.",
+      "randomInvalid": "Rozsah vstupu pod zadaním má chyby.",
+      "randomFew": "Rozsah je malý – pridaných len {{added}} nových vstupov z {{wanted}}."
+    },
+    "bounds": {
+      "title": "Rozsah vstupu",
+      "help": "Každý riadok tabuľky je jeden riadok vstupu programu, v tomto poradí. Pri texte je „Od – Do“ jeho dĺžka, pri zozname rozsah každého čísla. Žiaci rozsah uvidia pod zadaním a pri vzorovom riešení z neho vygeneruješ náhodné testy.",
+      "add": "+ Pridať riadok vstupu",
+      "name": "Názov",
+      "type": "Typ",
+      "min": "Od",
+      "max": "Do",
+      "count": "Počet",
+      "countPlaceholder": "n alebo 10",
+      "line": "Riadok {{n}}",
+      "remove": "Odstrániť riadok {{n}}",
+      "preview": "Žiaci uvidia pod zadaním:"
     }
   },
   "flag": {
@@ -451,5 +475,29 @@
     "testN": "Test {{n}}",
     "pending": "zatiaľ neodovzdané",
     "skipped": "nespustený"
+  },
+  "bounds": {
+    "title": "Vstup a jeho rozsah",
+    "help": "Každá položka je jeden riadok vstupu, v tomto poradí.",
+    "int": "{{name}} – celé číslo, {{min}} ≤ {{name}} ≤ {{max}}",
+    "decimal": "{{name}} – desatinné číslo (s bodkou), {{min}} ≤ {{name}} ≤ {{max}}",
+    "list": "{{name}} – {{count}} celých čísel oddelených medzerou, každé od {{min}} do {{max}}",
+    "text": "{{name}} – text z malých písmen a–z, dĺžka {{min}} až {{max}}",
+    "types": {
+      "int": "celé číslo",
+      "decimal": "desatinné číslo",
+      "list": "zoznam celých čísel",
+      "text": "text (malé písmená)"
+    },
+    "problem": {
+      "name": "Doplň názov.",
+      "nameTaken": "Tento názov už je použitý.",
+      "range": "„Od“ musí byť menšie alebo rovné „Do“.",
+      "integer": "Pri celých číslach, zozname a dĺžke textu zadaj celé čísla.",
+      "tooBig": "Hodnoty sú príliš veľké.",
+      "length": "Dĺžka textu musí byť od 0 do 100 000.",
+      "count": "Počet musí byť číslo alebo názov celého čísla vyššie v tabuľke (napr. n).",
+      "countRange": "Počet čísel musí byť od 0 do 100 000 (pri premennej to platí pre jej „Od“ a „Do“)."
+    }
   }
 }

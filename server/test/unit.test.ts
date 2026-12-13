@@ -44,3 +44,34 @@ test('PHP: code without a tag is all PHP, code with a tag is a normal PHP file',
   assert.equal(phpSource('<p><?= 1 + 1 ?></p>'), '<p><?= 1 + 1 ?></p>');
   assert.equal(phpSource('<?PHP echo 1;'), '<?PHP echo 1;');
 });
+
+test('input bounds: checks and generated inputs', async () => {
+  const { boundProblems, generateInputs } = await import('../../shared/src/bounds.ts');
+  const bounds = [
+    { name: 'n', type: 'int' as const, min: 1, max: 5 },
+    { name: 'a', type: 'list' as const, min: -3, max: 3, count: 'n' },
+    { name: 'x', type: 'decimal' as const, min: 0, max: 1 },
+    { name: 's', type: 'text' as const, min: 2, max: 4 },
+  ];
+  assert.deepEqual(boundProblems(bounds), []);
+  assert.deepEqual(boundProblems([{ name: 'a', type: 'list', min: 0, max: 1, count: 'm' }]).map((p) => p.key), ['count']);
+  assert.deepEqual(boundProblems([{ name: 'n', type: 'int', min: 3, max: 1 }]).map((p) => p.key), ['range']);
+  assert.deepEqual(boundProblems([{ name: 'n', type: 'int', min: 0.5, max: 1 }]).map((p) => p.key), ['integer']);
+  let seed = 7;
+  const rng = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+  const inputs = generateInputs(bounds, 6, [], rng);
+  assert.equal(inputs.length, 6);
+  assert.equal(inputs[0], '1\n-3\n0.00\n' + inputs[0]!.split('\n')[3] + '\n');
+  assert.match(inputs[1]!, /^5\n3 3 3 3 3\n1\.00\n[a-z]{4}\n$/);
+  for (const s of inputs) {
+    const [n, a, x, t] = s.split('\n');
+    const nums = a!.split(' ').map(Number);
+    assert.equal(nums.length, Number(n));
+    assert.ok(nums.every((v) => v >= -3 && v <= 3));
+    assert.ok(Number(x) >= 0 && Number(x) <= 1);
+    assert.match(t!, /^[a-z]{2,4}$/);
+  }
+  assert.equal(new Set(inputs).size, 6);
+  // existing inputs are skipped; tiny ranges give fewer than asked
+  assert.deepEqual(generateInputs([{ name: 'n', type: 'int', min: 1, max: 2 }], 5, ['1\n']), ['2\n']);
+});

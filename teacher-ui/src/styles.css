@@ -30,10 +30,11 @@ a { color: var(--accent); }
 code, pre, .code { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; }
 
 .topbar {
-  display: flex; align-items: center; gap: 1rem; padding: 0.6rem 1.2rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.6rem 1.2rem;
   background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10;
 }
 .topbar nav { display: flex; gap: 0.2rem; }
+@media (max-width: 700px) { .topbar { position: static; padding: 0.5rem 0.8rem; } .topbar .spacer { display: none; } main { padding: 0.8rem; } }
 .topbar nav a { padding: 0.35rem 0.7rem; border-radius: var(--radius); text-decoration: none; color: var(--text); }
 .topbar nav a.active { background: var(--bg); font-weight: 600; }
 .brand { font-weight: 700; text-decoration: none; color: var(--text); }
@@ -168,6 +169,20 @@ pre.code mark { background: #f5d90a; color: #000; }
 .reference .bulk { margin: 0.6rem 0; }
 .reference .bulk summary { cursor: pointer; color: var(--accent); }
 .reference .bulk textarea { margin: 0.4rem 0; }
+.reference .random-tests { margin: 0.8rem 0 0.4rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
+.reference .random-tests h4 { margin: 0 0 0.2rem; }
+.reference .random-tests input[type='number'] { width: 5rem; }
+.bounds-editor { margin: 0 0 0.8rem; }
+.bounds-editor h3 { margin-bottom: 0.2rem; }
+.bounds-editor table { width: auto; margin-bottom: 0.4rem; }
+.bounds-editor td { vertical-align: middle; }
+.bounds-editor input[type='number'] { width: 7rem; }
+.bounds-editor tr.has-problem td { background: #fdecec; }
+.bounds-editor ul.bad { margin: 0 0 0.4rem; padding-left: 1.2rem; }
+.bounds-preview { margin-top: 0.6rem; }
+.bounds { background: #f6f8fa; border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem 0.8rem; margin-top: 0.3rem; color: var(--text); }
+.bounds ol { margin: 0.3rem 0 0; padding-left: 1.4rem; }
+.bounds li { padding: 0.05rem 0; font-variant-numeric: tabular-nums; }
 .measure { margin-top: 0.6rem; }
 .measure table { margin: 0.6rem 0; }
 table.compact th, table.compact td { padding: 0.25rem 0.6rem; }
@@ -210,4 +225,10 @@ table.compact th, table.compact td { padding: 0.25rem 0.6rem; }
 .doc-label { font-size: 0.8em; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
 .doc-squares { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; margin-bottom: 0.6rem; }
 .doc-squares > span { display: inline-flex; align-items: center; gap: 0.45rem; }
-@media (max-width: 900px) { .docs-layout, .doc-example { grid-template-columns: 1fr; } .docs-toc { position: static; } }
+.docs-body, .docs-body article, .doc-example > div, .doc-io > div { min-width: 0; }
+.docs-body .table-wrap { margin: 0.4rem 0 0.8rem; }
+.docs-body p, .docs-body li { overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .docs-layout, .doc-example { grid-template-columns: minmax(0, 1fr); }
+  .docs-toc { position: static; }
+}

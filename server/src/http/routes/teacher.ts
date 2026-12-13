@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ApiError, deps, principal, requireRole } from '../app.ts';
 import type { PoolConnection } from 'mysql2/promise';
 import { generatePassword, hashPassword } from '../../auth/password.ts';
+import { BOUND_TYPES, MAX_BOUNDS, boundProblems } from '../../../../shared/src/bounds.ts';
 
 const Id = z.coerce.number().int().positive();
 
@@ -23,6 +24,14 @@ const TestBody = z.object({
   ordered: z.boolean().default(false),
 });
 
+const InputBoundBody = z.object({
+  name: z.string().max(40),
+  type: z.enum(BOUND_TYPES as [string, ...string[]]),
+  min: z.number(),
+  max: z.number(),
+  count: z.string().max(40).nullable().optional(),
+}).transform((b) => ({ ...b, name: b.name.trim(), count: b.type === 'list' ? (b.count ?? '').trim() : null }));
+
 const TaskBody = z.object({
   kind: z.enum(['code', 'choice', 'fill']),
   title: z.string().trim().min(1).max(255),
@@ -31,6 +40,7 @@ const TaskBody = z.object({
   language: z.enum(['python', 'php', 'csharp', 'sql']).nullable().default(null),
   starterCode: z.string().max(200_000).nullable().default(null),
   referenceSolution: z.string().max(200_000).nullable().default(null),
+  inputBounds: z.array(InputBoundBody).max(MAX_BOUNDS).nullable().default(null),
   timeLimitMs: z.number().int().min(100).max(20_000).nullable().default(null),
   memoryLimitKb: z.number().int().min(16 * 1024).max(1024 * 1024).nullable().default(null),
   sqlTemplate: z.string().max(4_000_000).nullable().default(null),
@@ -151,17 +161,19 @@ export async function teacherRoutes(app: FastifyInstance) {
       if (t.kind === 'code' && !t.language) throw new ApiError(400, 'error.task.language_required', { title: t.title });
       if (t.kind === 'choice' && !t.choices?.length) throw new ApiError(400, 'error.task.choices_required', { title: t.title });
       if (t.language === 'sql' && t.tests.some((x) => !x.referenceSql)) throw new ApiError(400, 'error.task.reference_sql_required', { title: t.title });
+      if (t.inputBounds?.length && boundProblems(t.inputBounds as never).length) throw new ApiError(400, 'error.task.bounds_invalid', { title: t.title });
     }
   }
 
   async function insertTasks(c: PoolConnection, examId: number, tasks: z.infer<typeof TaskBody>[]) {
     for (const [i, t] of tasks.entries()) {
       const [tr] = await c.query(
-        `INSERT INTO tasks (exam_id, position, kind, title, body, points, language, starter_code, reference_solution,
+        `INSERT INTO tasks (exam_id, position, kind, title, body, points, language, starter_code, reference_solution, input_bounds,
                             time_limit_ms, memory_limit_kb, sql_template, choices, correct)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [examId, i, t.kind, t.title, t.body, t.points, t.kind === 'code' ? t.language : null, t.starterCode,
-          t.kind === 'code' ? t.referenceSolution : null, t.timeLimitMs,
+          t.kind === 'code' ? t.referenceSolution : null,
+          t.kind === 'code' && t.language !== 'sql' && t.inputBounds?.length ? JSON.stringify(t.inputBounds) : null, t.timeLimitMs,
           t.memoryLimitKb, t.sqlTemplate, t.choices ? JSON.stringify(t.choices) : null, t.correct ? JSON.stringify(t.correct) : null]);
       const tid = (tr as { insertId: number }).insertId;
       for (const [j, x] of t.tests.entries()) {
@@ -244,7 +256,7 @@ export async function teacherRoutes(app: FastifyInstance) {
       showTestsPanel: !!e.show_tests_panel, submitCooldownS: e.submit_cooldown_s, openedAt: e.opened_at, closedAt: e.closed_at,
       tasks: tasks.map((t) => ({
         id: t.id, kind: t.kind, title: t.title, body: t.body, points: Number(t.points), language: t.language,
-        starterCode: t.starter_code, referenceSolution: t.reference_solution, timeLimitMs: t.time_limit_ms, memoryLimitKb: t.memory_limit_kb, sqlTemplate: t.sql_template,
+        starterCode: t.starter_code, referenceSolution: t.reference_solution, inputBounds: t.input_bounds ?? null, timeLimitMs: t.time_limit_ms, memoryLimitKb: t.memory_limit_kb, sqlTemplate: t.sql_template,
         choices: t.choices, correct: t.correct,
         tests: tests.filter((x) => x.task_id === t.id).map((x) => ({
           id: x.id, hidden: !!x.hidden, hint: x.hint, input: x.input, expectedOutput: x.expected_output,

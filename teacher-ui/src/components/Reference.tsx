@@ -1,7 +1,8 @@
 // Exam editor helpers for code tasks:
 // - ReferencePanel: the teacher's own solution. Runs it on the tests' inputs in the same sandbox
 //   as the students' code, fills in the expected outputs and shows the time and memory it used,
-//   with suggested limits. Inputs can also be added in bulk (one test per block).
+//   with suggested limits. Inputs can also be added in bulk (one test per block) or generated at
+//   random within the task's input range (shared/src/bounds.ts).
 // - duplicateTests: tests of one task with the same input (they test the same thing; with
 //   different expected outputs they contradict each other).
 import { useState } from 'react';
@@ -9,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiError, post } from '../api.ts';
 import { ErrorText } from './ui.tsx';
 import { TestSquare, type Verdict } from './TestSquare.tsx';
+import { boundProblems, generateInputs, type InputBound } from '../../../shared/src/bounds.ts';
 
 export interface RefTest { input: string | null; expectedOutput: string | null; setupSql: string | null; referenceSql: string | null; checkSql: string | null }
 
@@ -44,11 +46,13 @@ export function ReferencePanel(props: {
   language: 'python' | 'php' | 'csharp';
   code: string | null;
   tests: RefTest[];
+  /** the task's input range, for random tests */
+  bounds: InputBound[] | null;
   onCode: (code: string | null) => void;
   /** set expected outputs (index -> output) */
   onOutputs: (outputs: Map<number, string>) => void;
-  /** append tests with these inputs; returns nothing, the panel then runs on all tests */
-  onAddInputs: (inputs: string[]) => RefTest[];
+  /** append tests with these inputs; returns all tests of the task, the panel then runs on them */
+  onAddInputs: (inputs: string[], hidden?: boolean) => RefTest[];
   onLimits: (l: { timeLimitMs: number; memoryLimitKb: number }) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -56,6 +60,11 @@ export function ReferencePanel(props: {
   const [error, setError] = useState<unknown>(null);
   const [result, setResult] = useState<RefResult | null>(null);
   const [bulk, setBulk] = useState('');
+  const [randomCount, setRandomCount] = useState(5);
+  const [randomHidden, setRandomHidden] = useState(true);
+  const [few, setFew] = useState<{ added: number; wanted: number } | null>(null);
+  const bounds = props.bounds ?? [];
+  const boundsOk = bounds.length > 0 && boundProblems(bounds).length === 0;
   const nf = (n: number, d = 2) => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: d, minimumFractionDigits: d }).format(n);
 
   const run = async (tests: RefTest[]) => {
@@ -93,6 +102,29 @@ export function ReferencePanel(props: {
           {busy ? t('teacher.reference.running') : t('teacher.reference.generate')}
         </button>
         <ErrorText error={error} />
+      </div>
+
+      <div className="random-tests">
+        <h4>{t('teacher.reference.randomTitle')}</h4>
+        {!bounds.length ? <p className="muted small">{t('teacher.reference.randomNone')}</p>
+          : !boundsOk ? <p className="bad small">{t('teacher.reference.randomInvalid')}</p>
+            : <p className="muted small">{t('teacher.reference.randomHelp')}</p>}
+        <div className="row">
+          <label className="inline">{t('teacher.reference.randomCount')}
+            <input type="number" min={1} max={50} value={randomCount} onChange={(e) => setRandomCount(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} />
+          </label>
+          <label className="check"><input type="checkbox" checked={randomHidden} onChange={(e) => setRandomHidden(e.target.checked)} />{t('teacher.reference.randomHidden')}</label>
+          <button type="button" disabled={busy || !boundsOk} onClick={() => {
+            const inputs = generateInputs(bounds, randomCount, props.tests.map((x) => x.input ?? ''));
+            setFew(inputs.length < randomCount ? { added: inputs.length, wanted: randomCount } : null);
+            if (!inputs.length) return;
+            const all = props.onAddInputs(inputs, randomHidden);
+            void run(all);
+          }}>
+            {props.code?.trim() ? t('teacher.reference.randomAddRun') : t('teacher.reference.randomAdd')}
+          </button>
+        </div>
+        {few && <p className="notice small" role="status">{t('teacher.reference.randomFew', few)}</p>}
       </div>
 
       <details className="bulk">

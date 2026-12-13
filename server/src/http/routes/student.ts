@@ -64,7 +64,7 @@ export async function studentRoutes(app: FastifyInstance) {
       `SELECT id, title, editor_tier AS editorTier, show_tests_panel AS showTestsPanel, submit_cooldown_s AS submitCooldownS
          FROM exams WHERE id = ?`, [e.id]);
     const tasks = await db.all(
-      `SELECT t.id, t.position, t.kind, t.title, t.body, t.points, t.language, t.starter_code AS starterCode, t.choices,
+      `SELECT t.id, t.position, t.kind, t.title, t.body, t.points, t.language, t.starter_code AS starterCode, t.input_bounds AS inputBounds, t.choices,
               (SELECT COUNT(*) FROM tests x WHERE x.task_id = t.id AND x.hidden = 0) AS visibleTests
          FROM tasks t WHERE t.exam_id = ? ORDER BY t.position`, [e.id]);
     // restore state after a reconnect / client restart

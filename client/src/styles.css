@@ -89,6 +89,9 @@ button.danger-solid { background: var(--danger); border-color: var(--danger); co
 .task-pager button { padding: 0.25rem 0.7rem; font-size: 1.1rem; line-height: 1.2; }
 .pager-pos { min-width: 3.5rem; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .body-text { white-space: pre-wrap; }
+.bounds { margin-top: 0.5rem; padding: 0.4rem 0.7rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+.bounds ol { margin: 0.25rem 0 0; padding-left: 1.4rem; }
+.bounds li { font-variant-numeric: tabular-nums; }
 
 .editor-pane {
   grid-area: editor; display: flex; flex-direction: column; min-height: 0; background: var(--surface);

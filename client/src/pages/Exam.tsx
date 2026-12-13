@@ -5,6 +5,8 @@ import { setCurrentTask, startRecording, stopRecording, flush, viewTask } from '
 import { CodeEditor, initModels, taskText } from '../components/CodeEditor.tsx';
 import { Console, ResultView, TestsPanel, type TaskRunState } from '../components/Console.tsx';
 import { FinishDialog } from '../components/FinishDialog.tsx';
+import { Bounds } from '../components/Bounds.tsx';
+import type { InputBound } from '../../../shared/src/bounds.ts';
 import { LanguageSwitch } from '../components/LanguageSwitch.tsx';
 import type { Lang, Tier } from '../editor/setup.ts';
 
@@ -17,6 +19,8 @@ export interface Task {
   points: number;
   language: Lang | null;
   starterCode: string | null;
+  /** input range set by the teacher, shown under the instructions */
+  inputBounds: InputBound[] | null;
   choices: string[] | null;
   visibleTests: number;
 }
@@ -211,6 +215,7 @@ export function Exam({ data, studentName, online, onEnded }: { data: ExamData; s
               </nav>
             </div>
             <div className="body-text">{task.body}</div>
+            {task.kind === 'code' && task.inputBounds?.length ? <Bounds bounds={task.inputBounds} /> : null}
           </section>
 
           {task.kind === 'code' && (

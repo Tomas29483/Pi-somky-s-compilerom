@@ -63,6 +63,8 @@ const JSON_EXAMPLE = `{
       "kind": "code", "title": "Súčet", "points": 5, "language": "python",
       "body": "Na prvom riadku je n, na druhom n čísel. Vypíš ich súčet.",
       "starterCode": null, "referenceSolution": "n = int(input())\\nprint(sum(map(int, input().split())))",
+      "inputBounds": [{ "name": "n", "type": "int", "min": 1, "max": 100 },
+                      { "name": "cisla", "type": "list", "min": -1000, "max": 1000, "count": "n" }],
       "timeLimitMs": 1000, "memoryLimitKb": 65536, "sqlTemplate": null, "choices": null, "correct": null,
       "tests": [
         { "hidden": false, "hint": null, "input": "3\\n1 2 3\\n", "expectedOutput": "6\\n", "compareMode": "trim",
@@ -114,14 +116,14 @@ function sk(): Section[] {
           <li><strong>Nápoveda</strong> sa žiakovi ukáže, keď daný test neprejde.</li>
         </ul>
         <h3>Porovnanie výstupu</h3>
-        <table className="compact">
+        <div className="table-wrap"><table className="compact">
           <thead><tr><th>Režim</th><th>Čo sa ignoruje</th><th>Očakávané <code>1 2\n3</code> – prejde aj</th></tr></thead>
           <tbody>
             <tr><td>Ignorovať medzery na konci riadkov (odporúčané)</td><td>medzery/tabulátory na konci riadkov, CRLF vs. LF, prázdne riadky na konci</td><td><code>1 2␠␠\n3\n\n</code></td></tr>
             <tr><td>Iba slová/čísla</td><td>všetky medzery a zalomenia riadkov</td><td><code>1\n2 3</code></td></tr>
             <tr><td>Presne</td><td>nič</td><td>iba <code>1 2\n3</code></td></tr>
           </tbody>
-        </table>
+        </table></div>
         <h3>Ako testy vidí žiak</h3>
         <div className="doc-squares">
           <span><TestSquare n={1} verdict="OK" /> správne</span>
@@ -148,6 +150,22 @@ function sk(): Section[] {
         </ul>
         <p>„Pridať viac testov naraz“: vlož vstupy oddelené riadkom <code>---</code> a testy sa vytvoria aj s výstupmi:</p>
         <pre className="code">{'3\n1 2 3\n---\n1\n42\n---\n5\n-1 -2 -3 -4 -5'}</pre>
+        <h3>Rozsah vstupu a náhodné testy</h3>
+        <p>Pod zadaním programovacej úlohy nastav <strong>rozsah vstupu</strong>: každý riadok tabuľky je jeden riadok vstupu programu, v tomto poradí. Typy: celé číslo, desatinné číslo, zoznam celých čísel (na jednom riadku, oddelené medzerou; počet je pevné číslo alebo názov celého čísla vyššie) a text z malých písmen (pri texte je „Od – Do“ jeho dĺžka).</p>
+        <div className="table-wrap"><table className="compact">
+          <thead><tr><th>Názov</th><th>Typ</th><th>Od</th><th>Do</th><th>Počet</th></tr></thead>
+          <tbody>
+            <tr><td>n</td><td>celé číslo</td><td>1</td><td>100</td><td /></tr>
+            <tr><td>cisla</td><td>zoznam celých čísel</td><td>-1000</td><td>1000</td><td>n</td></tr>
+          </tbody>
+        </table></div>
+        <p>Žiaci rozsah vidia hneď pod zadaním:</p>
+        <ol><li>n – celé číslo, 1 ≤ n ≤ 100</li><li>cisla – n celých čísel oddelených medzerou, každé od −1000 do 1000</li></ol>
+        <p>Pri vzorovom riešení potom „Náhodné testy z rozsahu vstupu“ vytvorí zvolený počet testov (predvolene skrytých) a hneď k nim vypočíta výstupy. Prvý test má všetko na minime, druhý na maxime (dobrý test času a pamäte), ostatné sú náhodné, napr.:</p>
+        <div className="doc-example">
+          <div><div className="doc-label">Test 1 (minimá)</div><pre className="code">{'1\n-1000'}</pre></div>
+          <div><div className="doc-label">Test 3 (náhodný)</div><pre className="code">{'4\n17 -803 512 96'}</pre></div>
+        </div>
         <p>Predvolené limity (ak pole necháš prázdne): Python a PHP 2 s a 256 MB, C# 3 s a 384 MB. .NET potrebuje už na štart približne 30–60 MB pamäte, preto pri C# nedávaj limit pod 64 MB.</p>
       </>,
     },
@@ -272,14 +290,14 @@ function en(): Section[] {
           <li>The <strong>hint</strong> is shown to the student when that test fails.</li>
         </ul>
         <h3>Output comparison</h3>
-        <table className="compact">
+        <div className="table-wrap"><table className="compact">
           <thead><tr><th>Mode</th><th>What is ignored</th><th>Expected <code>1 2\n3</code> – also passes</th></tr></thead>
           <tbody>
             <tr><td>Ignore spaces at line ends (recommended)</td><td>spaces/tabs at line ends, CRLF vs LF, blank lines at the end</td><td><code>1 2␠␠\n3\n\n</code></td></tr>
             <tr><td>Words/numbers only</td><td>all spacing and line breaks</td><td><code>1\n2 3</code></td></tr>
             <tr><td>Exact</td><td>nothing</td><td>only <code>1 2\n3</code></td></tr>
           </tbody>
-        </table>
+        </table></div>
         <h3>How students see tests</h3>
         <div className="doc-squares">
           <span><TestSquare n={1} verdict="OK" /> correct</span>
@@ -306,6 +324,22 @@ function en(): Section[] {
         </ul>
         <p>"Add many tests at once": paste inputs separated by a <code>---</code> line and the tests are created with their outputs:</p>
         <pre className="code">{'3\n1 2 3\n---\n1\n42\n---\n5\n-1 -2 -3 -4 -5'}</pre>
+        <h3>Input range and random tests</h3>
+        <p>Under the instructions of a coding task, set the <strong>input range</strong>: each row of the table is one line of the program's input, in this order. Types: whole number, decimal number, list of whole numbers (on one line, separated by spaces; the count is a fixed number or the name of a whole number higher up) and text of lowercase letters (for text, "From – To" is its length).</p>
+        <div className="table-wrap"><table className="compact">
+          <thead><tr><th>Name</th><th>Type</th><th>From</th><th>To</th><th>Count</th></tr></thead>
+          <tbody>
+            <tr><td>n</td><td>whole number</td><td>1</td><td>100</td><td /></tr>
+            <tr><td>numbers</td><td>list of whole numbers</td><td>-1000</td><td>1000</td><td>n</td></tr>
+          </tbody>
+        </table></div>
+        <p>Students see the range right under the instructions:</p>
+        <ol><li>n – whole number, 1 ≤ n ≤ 100</li><li>numbers – n whole numbers separated by spaces, each from −1000 to 1000</li></ol>
+        <p>Then, at the reference solution, "Random tests from the input range" creates the chosen number of tests (hidden by default) and computes their outputs right away. The first test has everything at the minimum, the second at the maximum (a good time and memory test), the rest are random, e.g.:</p>
+        <div className="doc-example">
+          <div><div className="doc-label">Test 1 (minimums)</div><pre className="code">{'1\n-1000'}</pre></div>
+          <div><div className="doc-label">Test 3 (random)</div><pre className="code">{'4\n17 -803 512 96'}</pre></div>
+        </div>
         <p>Default limits (field left empty): Python and PHP 2 s and 256 MB, C# 3 s and 384 MB. .NET needs about 30–60 MB just to start, so do not set C# below 64 MB.</p>
       </>,
     },

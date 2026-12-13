@@ -5,6 +5,8 @@ import { go } from '../router.ts';
 import { useLoad } from '../hooks.ts';
 import { ActionButton, ErrorText, Loading } from '../components/ui.tsx';
 import { ReferencePanel, duplicateTests } from '../components/Reference.tsx';
+import { BoundsEditor } from '../components/Bounds.tsx';
+import type { InputBound } from '../../../shared/src/bounds.ts';
 
 type Kind = 'code' | 'choice' | 'fill';
 type Language = 'python' | 'php' | 'csharp' | 'sql';
@@ -15,7 +17,7 @@ interface Test {
 }
 interface Task {
   kind: Kind; title: string; body: string; points: number; language: Language | null; starterCode: string | null; referenceSolution: string | null;
-  timeLimitMs: number | null; memoryLimitKb: number | null; sqlTemplate: string | null;
+  inputBounds: InputBound[] | null; timeLimitMs: number | null; memoryLimitKb: number | null; sqlTemplate: string | null;
   choices: string[] | null; correct: (number | string)[] | null; tests: Test[];
 }
 interface Exam {
@@ -26,7 +28,7 @@ interface Exam {
 const newTest = (): Test => ({ hidden: false, hint: null, input: '', expectedOutput: '', compareMode: 'trim', setupSql: null, referenceSql: null, checkSql: null, ordered: false });
 const newTask = (kind: Kind): Task => ({
   kind, title: '', body: '', points: kind === 'code' ? 5 : 1, language: kind === 'code' ? 'python' : null, starterCode: null, referenceSolution: null,
-  timeLimitMs: null, memoryLimitKb: null, sqlTemplate: null,
+  inputBounds: null, timeLimitMs: null, memoryLimitKb: null, sqlTemplate: null,
   choices: kind === 'choice' ? ['', '', '', ''] : null, correct: kind === 'code' ? null : [], tests: kind === 'code' ? [newTest()] : [],
 });
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
@@ -154,6 +156,9 @@ export function ExamEditor({ examId }: { examId?: number }) {
               <label>{t('teacher.editor.points')}<input type="number" min={0} step={0.5} value={task.points} onChange={(e) => setTask(i, { points: Number(e.target.value) })} /></label>
             </div>
             <label>{t('teacher.editor.body')}<textarea rows={5} value={task.body} onChange={(e) => setTask(i, { body: e.target.value })} /></label>
+            {task.kind === 'code' && task.language !== 'sql' && (
+              <BoundsEditor bounds={task.inputBounds} onChange={(b) => setTask(i, { inputBounds: b })} />
+            )}
 
             {task.kind === 'code' && (
               <>
@@ -177,12 +182,13 @@ export function ExamEditor({ examId }: { examId?: number }) {
                       language={task.language}
                       code={task.referenceSolution}
                       tests={task.tests}
+                      bounds={task.inputBounds}
                       onCode={(c) => setTask(i, { referenceSolution: c })}
                       onOutputs={(outs) => setTask(i, (x) => ({ tests: x.tests.map((y, k) => (outs.has(k) ? { ...y, expectedOutput: outs.get(k)! } : y)) }))}
-                      onAddInputs={(inputs) => {
+                      onAddInputs={(inputs, hidden = false) => {
                         // drop the empty test a new task starts with
                         const keep = task.tests.filter((y) => (y.input ?? '').trim() || (y.expectedOutput ?? '').trim());
-                        const all = [...keep, ...inputs.map((input) => ({ ...newTest(), input }))];
+                        const all = [...keep, ...inputs.map((input) => ({ ...newTest(), input, hidden }))];
                         setTask(i, { tests: all });
                         return all;
                       }}
