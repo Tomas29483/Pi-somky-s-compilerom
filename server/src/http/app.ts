@@ -8,6 +8,7 @@ import type { Config } from '../config.ts';
 import type { Db } from '../db/db.ts';
 import type { Sessions, Principal, Role } from '../auth/sessions.ts';
 import type { JobQueue } from '../runner/jobs.ts';
+import type { Terminals } from '../runner/terminal.ts';
 import type { Hub } from './hub.ts';
 import { authRoutes } from './routes/auth.ts';
 import { teacherRoutes } from './routes/teacher.ts';
@@ -21,6 +22,7 @@ export interface Deps {
   sessions: Sessions;
   jobs: JobQueue;
   hub: Hub;
+  terminals: Terminals;
 }
 
 declare module 'fastify' {
@@ -57,14 +59,6 @@ export function requireRole(role: Role) {
 /** Which listener an app instance is: see config.ts. */
 export type Side = 'student' | 'teacher';
 
-/** True when the address is in the exam network (the /24 of the student-side address). */
-export function onExamNetwork(addr: string | undefined, examHost: string): boolean {
-  if (!addr) return false;
-  const a = addr.replace(/^::ffff:/, '');
-  const net = examHost.split('.').slice(0, 3).join('.') + '.';
-  return a.startsWith(net);
-}
-
 export function principal(req: FastifyRequest): Principal {
   if (!req.principal) throw new ApiError(401, 'error.auth.required');
   return req.principal;
@@ -80,17 +74,6 @@ export async function buildApp(deps: Deps, side: Side): Promise<FastifyInstance>
     ...(c.tls ? { https: { cert: readFileSync(cert), key: readFileSync(key) } } : {}),
   });
   app.decorate('deps', deps);
-
-  if (side === 'teacher') {
-    // The firewall already drops the teacher port on the exam interface; this is the second wall.
-    app.addHook('onRequest', async (req, reply) => {
-      if (onExamNetwork(req.socket.localAddress, c.host) || onExamNetwork(req.socket.remoteAddress, c.host)) {
-        req.log.warn({ ip: req.ip }, 'teacher side reached from the exam network; refused');
-        reply.code(403).send({ error: { key: 'error.auth.forbidden', params: {} } });
-        req.socket.destroy();
-      }
-    });
-  }
 
   app.setErrorHandler((err: unknown, _req: FastifyRequest, reply: FastifyReply) => {
     if (err instanceof ApiError) return reply.code(err.status).send({ error: { key: err.key, params: err.params } });

@@ -1,6 +1,6 @@
 //! Connection to the exam server: TLS with the server's public key pinned, the REST proxy for
 //! the UI, and the websocket that carries telemetry (buffered, sequence-numbered, resent after
-//! a reconnect) and brings back job results and session revocations.
+//! a reconnect) and brings back job results, console output and session revocations.
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -240,16 +240,20 @@ impl Net {
     }
 
     /// Queue events for the server (sequence numbers are assigned here, in arrival order).
-    pub fn push(&self, events: impl IntoIterator<Item = IncomingEvent>) {
-        {
+    /// Returns the seq of the last event queued so far: exam requests send it, and the server
+    /// waits until everything up to it is stored (the code in the request must be in it).
+    pub fn push(&self, events: impl IntoIterator<Item = IncomingEvent>) -> u64 {
+        let last = {
             let mut t = self.telemetry.lock().unwrap();
             for e in events {
                 let seq = t.next_seq;
                 t.next_seq += 1;
                 t.queue.push_back(QueuedEvent { seq, kind: e.kind, ts: e.ts, task_id: e.task_id, data: e.data });
             }
-        }
+            t.next_seq - 1
+        };
         self.wake.notify_one();
+        last
     }
 
     /// Event produced by the Rust side itself (window checks, blocked shortcuts, anticheat).
@@ -359,6 +363,8 @@ impl Net {
                                     self.telemetry.lock().unwrap().queue.retain(|e| e.seq > up_to);
                                 }
                                 Some("job") => { let _ = app.emit("job", v); }
+                                // output of a program running in the console (runner/terminal.ts on the server)
+                                Some("term") => { let _ = app.emit("term", v); }
                                 Some("revoked") => {
                                     let key = v["key"].as_str().unwrap_or("session.revoked.invalid").to_string();
                                     return Ok(SessionEnd::Revoked(key));

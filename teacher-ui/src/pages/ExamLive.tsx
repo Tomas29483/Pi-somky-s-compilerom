@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { get, post } from '../api.ts';
 import { useLoad } from '../hooks.ts';
 import { ActionButton, ErrorText, Loading, SeverityDot, fmtTime } from '../components/ui.tsx';
-import { FlagDetails, type FlagRow } from '../components/flags.tsx';
+import { FlagDetails, FlagGroups, type FlagRow } from '../components/flags.tsx';
 
 interface TaskProgress { runs: number; grades: number; best: number | null; total: number | null; final: { passed: number; total: number } | null; answered?: boolean }
 interface Row {
@@ -31,7 +31,8 @@ export function ExamLive({ examId }: { examId: number }) {
   if (!exam.data) return <Loading />;
   const e = exam.data;
   const onlineCount = rows.data?.filter((r) => r.online).length ?? 0;
-  const shownFlags = (flags.data ?? []).filter((f) => filter === null || f.studentId === filter).slice().reverse();
+  const shownFlags = (flags.data ?? []).filter((f) => filter === null || f.studentId === filter);
+  const filterName = filter === null ? null : rows.data?.find((r) => r.id === filter)?.displayName ?? null;
 
   return (
     <section>
@@ -122,19 +123,20 @@ export function ExamLive({ examId }: { examId: number }) {
             <h2>{t('teacher.live.flagFeed')}</h2>
             {filter !== null && <button type="button" className="link" onClick={() => setFilter(null)}>{t('teacher.live.showAll')}</button>}
           </div>
+          {filterName && <p className="small">{t('teacher.live.flagsOf', { name: filterName })}</p>}
           <p className="muted small">{t('teacher.flags.disclaimer')}</p>
-          {shownFlags.length === 0 ? <p className="muted">{t('teacher.flags.none')}</p> : (
-            <ul>
-              {shownFlags.slice(0, 200).map((f) => (
-                <li key={f.id}>
-                  <SeverityDot level={f.severity} />
-                  <span className="muted small">{fmtTime(f.at, i18n.language)}</span>{' '}
-                  <a href={`#/exams/${examId}/students/${f.studentId}`}>{f.displayName}</a>{' — '}
-                  {t(`flag.${f.type}`, { defaultValue: f.type })} <FlagDetails f={f} />
-                </li>
-              ))}
-            </ul>
-          )}
+          <FlagGroups
+            flags={shownFlags}
+            perStudent={filter === null}
+            renderItem={(f) => (
+              <>
+                <SeverityDot level={f.severity} />
+                <span className="muted small">{fmtTime(f.at, i18n.language)}</span>{' '}
+                {filter === null && <><a href={`#/exams/${examId}/students/${f.studentId}`}>{f.displayName}</a>{' — '}</>}
+                {t(`flag.${f.type}`, { defaultValue: f.type })} <FlagDetails f={f} />
+              </>
+            )}
+          />
         </aside>
       </div>
     </section>

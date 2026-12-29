@@ -1,6 +1,6 @@
 // Thin wrapper around the `isolate` sandbox (https://github.com/ioi/isolate), cgroup mode.
 // Node never runs student code itself: every check/compile/run goes through here.
-import { execFile } from 'node:child_process';
+import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -69,9 +69,7 @@ export class Isolate {
     await execFileP(this.bin, ['--cg', `--box-id=${boxId}`, '--cleanup']);
   }
 
-  async run(o: RunOptions): Promise<Meta> {
-    const metaFile = join(this.metaDir, `box${o.boxId}.meta`);
-    await rm(metaFile, { force: true });
+  private args(o: Omit<RunOptions, 'stdin' | 'stdout' | 'stderr'>, metaFile: string): string[] {
     const l = o.limits;
     const args = [
       '--cg',
@@ -83,15 +81,20 @@ export class Isolate {
       `--cg-mem=${l.memKb}`,
       `--processes=${l.processes}`,
       `--fsize=${l.fsizeKb}`,
-      `--stdout=${o.stdout}`,
-      `--stderr=${o.stderr}`,
       '--env=PATH=/usr/local/bin:/usr/bin:/bin',
       '--env=HOME=/box',
       '--env=LANG=C.UTF-8',
     ];
-    if (o.stdin) args.push(`--stdin=${o.stdin}`);
     for (const d of o.dirs ?? []) args.push(`--dir=${d}`);
     for (const [k, v] of Object.entries(o.env ?? {})) args.push(`--env=${k}=${v}`);
+    return args;
+  }
+
+  async run(o: RunOptions): Promise<Meta> {
+    const metaFile = join(this.metaDir, `box${o.boxId}.meta`);
+    await rm(metaFile, { force: true });
+    const args = [...this.args(o, metaFile), `--stdout=${o.stdout}`, `--stderr=${o.stderr}`];
+    if (o.stdin) args.push(`--stdin=${o.stdin}`);
     args.push('--run', '--', ...o.cmd);
 
     // isolate exits 1 when the program fails; that is not an error for us.
@@ -102,6 +105,29 @@ export class Isolate {
       if (err.code !== 1) throw new IsolateError(`isolate failed (${err.code}): ${err.stderr ?? ''}`);
     }
     return parseMeta(await readFile(metaFile, 'utf8'));
+  }
+
+  /**
+   * Start a program whose stdin/stdout/stderr are pipes to us (the interactive console): the
+   * program inherits isolate's standard streams, and --silent keeps isolate's own status line
+   * out of them. `exit` resolves with the meta file once isolate is done; SIGTERM to the child
+   * makes isolate kill the box.
+   */
+  async spawn(o: Omit<RunOptions, 'stdin' | 'stdout' | 'stderr'>): Promise<{ child: ChildProcessWithoutNullStreams; exit: Promise<Meta | null> }> {
+    const metaFile = join(this.metaDir, `box${o.boxId}.meta`);
+    await rm(metaFile, { force: true });
+    const child = spawn(this.bin, [...this.args(o, metaFile), '--silent', '--run', '--', ...o.cmd], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const exit = new Promise<Meta | null>((resolve) => {
+      child.on('error', () => resolve(null));
+      child.on('close', async () => {
+        try {
+          resolve(parseMeta(await readFile(metaFile, 'utf8')));
+        } catch {
+          resolve(null);
+        }
+      });
+    });
+    return { child, exit };
   }
 }
 

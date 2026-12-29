@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Firewall of the exam server. Run as root; safe to re-run (provision.sh and install-app.sh do).
-#   exam interface (eth0):     only the student side (443) from the exam network
+#   exam interface (eth0):     from the exam network: the student side (443), the teacher side
+#                              (https://<exam address>:8443/) and SSH
 #   internet side (wlan0):     SSH and the teacher side: https://<Wi-Fi address>/ (443 is
 #                              redirected to the teacher listener on 8443, because the
 #                              student listener already owns 443 on the exam address)
@@ -28,13 +29,16 @@ table inet pisomky {
     meta l4proto { icmp, ipv6-icmp } accept
     # DHCP client on the internet side
     iifname "$MGMT_IF" udp sport 67 udp dport 68 accept
-    # Management: SSH only from the internet side
+    # Management: SSH from the internet side (and from the exam network, below)
     iifname "$MGMT_IF" tcp dport 22 accept
-    # Teacher UI + API: only from the internet side, and only as 443 redirected below
-    # (ct status dnat), so $TEACHER_PORT itself is not a second public address
+    # Teacher UI + API on the internet side: only as 443 redirected below (ct status dnat),
+    # so $TEACHER_PORT itself is not a second public address there
     iifname "$MGMT_IF" tcp dport $TEACHER_PORT ct status dnat accept
     # Student API + websocket: only on the exam interface
     iifname "$EXAM_IF" ip saddr $EXAM_NET tcp dport $EXAM_PORT accept
+    # SSH and the teacher side from the exam network too; the teacher side on its own port,
+    # because the student listener owns $EXAM_PORT on the exam address
+    iifname "$EXAM_IF" ip saddr $EXAM_NET tcp dport { 22, $TEACHER_PORT } accept
   }
   chain prerouting {
     type nat hook prerouting priority dstnat;
@@ -54,4 +58,4 @@ NFT
 nft -c -f /etc/nftables.conf
 systemctl enable --quiet nftables
 systemctl restart nftables
-echo "firewall: teacher side on $MGMT_IF:443 (-> $TEACHER_PORT), student side on $EXAM_IF:$EXAM_PORT"
+echo "firewall: teacher side on $MGMT_IF:443 (-> $TEACHER_PORT), student side on $EXAM_IF:$EXAM_PORT, teacher side and SSH on $EXAM_IF:$TEACHER_PORT and :22"

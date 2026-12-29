@@ -8,11 +8,17 @@ interface Conn {
   studentId: number;
   connectedAt?: number;
   lastActivity?: number;
+  /** highest telemetry seq of this session stored in the database */
+  stored?: number;
 }
 
 export class Hub {
   private db: Db;
   private bySession = new Map<string, Conn>();
+  /** sessions that had the app's live connection since the server started */
+  private seen = new Set<string>();
+  /** called on every connection or telemetry change; see until() */
+  private waiters = new Set<() => void>();
 
   constructor(db: Db) {
     this.db = db;
@@ -22,6 +28,49 @@ export class Hub {
     this.bySession.get(c.sessionId)?.ws.close(4000, 'replaced');
     c.connectedAt = c.lastActivity = Date.now();
     this.bySession.set(c.sessionId, c);
+    this.seen.add(c.sessionId);
+    this.changed();
+  }
+
+  /** Whether the session has the app's live connection (an authenticated websocket). */
+  connected(sessionId: string): boolean {
+    return this.bySession.has(sessionId);
+  }
+
+  /** Whether the session had a live connection since the server started. */
+  wasConnected(sessionId: string): boolean {
+    return this.seen.has(sessionId);
+  }
+
+  /** Telemetry of the session up to this seq is stored (called by the websocket route). */
+  stored(sessionId: string, seq: number): void {
+    const c = this.bySession.get(sessionId);
+    if (!c) return;
+    c.stored = Math.max(c.stored ?? 0, seq);
+    this.changed();
+  }
+
+  storedSeq(sessionId: string): number {
+    return this.bySession.get(sessionId)?.stored ?? 0;
+  }
+
+  /** Resolves true as soon as cond() holds (checked on each connection/telemetry change), false after ms. */
+  until(cond: () => boolean, ms: number): Promise<boolean> {
+    if (cond()) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const done = (v: boolean) => {
+        clearTimeout(timer);
+        this.waiters.delete(check);
+        resolve(v);
+      };
+      const check = () => { if (cond()) done(true); };
+      const timer = setTimeout(() => done(cond()), ms);
+      this.waiters.add(check);
+    });
+  }
+
+  private changed(): void {
+    for (const w of [...this.waiters]) w();
   }
 
   touch(sessionId: string): void {

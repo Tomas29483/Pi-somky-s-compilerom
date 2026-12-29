@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { get, post, put } from '../api.ts';
 import { go } from '../router.ts';
 import { useLoad } from '../hooks.ts';
 import { ActionButton, ErrorText, Loading } from '../components/ui.tsx';
 import { ReferencePanel, duplicateTests } from '../components/Reference.tsx';
 import { BoundsEditor } from '../components/Bounds.tsx';
+import { LibraryList, taskFromLibrary, useLibrary } from '../components/LibraryList.tsx';
 import type { InputBound } from '../../../shared/src/bounds.ts';
 
 type Kind = 'code' | 'choice' | 'fill';
@@ -33,6 +35,13 @@ const newTask = (kind: Kind): Task => ({
 });
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
 
+/** "Test 2" among the shown tests, "Hidden test 1" among the hidden ones. */
+function testLabelOf(t: TFunction, task: Task, k: number): string {
+  const hidden = task.tests[k]?.hidden ?? false;
+  const n = task.tests.slice(0, k + 1).filter((y) => y.hidden === hidden).length;
+  return t(hidden ? 'teacher.editor.hiddenTestN' : 'teacher.editor.testN', { n });
+}
+
 /** Turn '' into null for optional text fields. */
 const opt = (s: string) => (s === '' ? null : s);
 
@@ -42,6 +51,9 @@ export function ExamEditor({ examId }: { examId?: number }) {
   const [exam, setExam] = useState<Exam | null>(null);
   const [loadErr, setLoadErr] = useState<unknown>(null);
   const [saved, setSaved] = useState(true);
+  const [picking, setPicking] = useState(false);
+  /** tasks saved to the library in this visit (by position), to show it on their button */
+  const [inLibrary, setInLibrary] = useState<Set<Task>>(new Set());
 
   useEffect(() => {
     if (examId) get<Exam>(`/teacher/exams/${examId}`).then(setExam).catch(setLoadErr);
@@ -62,6 +74,7 @@ export function ExamEditor({ examId }: { examId?: number }) {
   if (!classes.data.length) return <p>{t('teacher.editor.noClasses')} <a href="#/classes">{t('teacher.nav.classes')}</a></p>;
 
   const readOnly = !!exam.status && exam.status !== 'draft';
+  const testLabel = (task: Task, k: number) => testLabelOf(t, task, k);
   // functional updates: the reference run changes tests after an await
   const update = (fn: (e: Exam) => Exam) => { setExam((e) => (e ? fn(e) : e)); setSaved(false); };
   const set = (p: Partial<Exam>) => update((e) => ({ ...e, ...p }));
@@ -147,6 +160,12 @@ export function ExamEditor({ examId }: { examId?: number }) {
             <div className="row">
               <h2>{t('teacher.editor.taskN', { n: i + 1 })} · {t(`teacher.editor.kinds.${task.kind}`)}</h2>
               <div className="spacer" />
+              {inLibrary.has(task) ? <span className="muted small">✓ {t('teacher.library.saved')}</span> : (
+                <ActionButton disabled={!task.title.trim()} onClick={async () => {
+                  await post('/teacher/library', { ...stripIds(task), topic: null, tags: [] });
+                  setInLibrary((x) => new Set(x).add(task));
+                }}>{t('teacher.library.saveTask')}</ActionButton>
+              )}
               <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t('teacher.editor.moveUp')}>↑</button>
               <button type="button" onClick={() => move(i, 1)} disabled={i === exam.tasks.length - 1} aria-label={t('teacher.editor.moveDown')}>↓</button>
               <button type="button" className="danger" onClick={() => { if (confirm(t('teacher.editor.removeTaskConfirm'))) set({ tasks: exam.tasks.filter((_, j) => j !== i) }); }}>{t('teacher.common.delete')}</button>
@@ -201,41 +220,57 @@ export function ExamEditor({ examId }: { examId?: number }) {
                 )}
                 <h3>{t('teacher.editor.tests')}</h3>
                 <p className="muted">{t(task.language === 'sql' ? 'teacher.editor.testsHelpSql' : 'teacher.editor.testsHelp')}</p>
-                {task.tests.map((x, k) => (
-                  <div className="test" key={k}>
-                    <div className="row">
-                      <strong>{t('teacher.editor.testN', { n: k + 1 })}</strong>
-                      {!!dups[i]?.[k]?.same.length && (
-                        <span className={`tag ${dups[i]![k]!.conflict ? 'bad' : 'warn'}`} role="status">
-                          ⚠ {t(dups[i]![k]!.conflict ? 'teacher.editor.duplicateConflict' : 'teacher.editor.duplicateOf', { tests: dups[i]![k]!.same.map((j) => j + 1).join(', ') })}
-                        </span>
-                      )}
-                      <label className="check"><input type="checkbox" checked={x.hidden} onChange={(e) => setTest(i, k, { hidden: e.target.checked })} />{t('teacher.editor.hidden')}</label>
-                      <div className="spacer" />
-                      <button type="button" className="danger" onClick={() => setTask(i, { tests: task.tests.filter((_, j) => j !== k) })}>{t('teacher.common.delete')}</button>
+                {(['shown', 'hidden'] as const).map((group) => {
+                  const ks = task.tests.flatMap((y, k) => (y.hidden === (group === 'hidden') ? [k] : []));
+                  return (
+                    <div className={`test-group ${group}`} key={group}>
+                      <h4>{t(`teacher.editor.${group}Tests`)} <span className="count-pill">{ks.length}</span></h4>
+                      <p className="muted small">{t(`teacher.editor.${group}TestsHelp`)}</p>
+                      {ks.map((k) => {
+                        const x = task.tests[k]!;
+                        return (
+    <div className="test" key={k}>
+                        <div className="row">
+                          <strong>{testLabel(task, k)}</strong>
+                          {!!dups[i]?.[k]?.same.length && (
+                            <span className={`tag ${dups[i]![k]!.conflict ? 'bad' : 'warn'}`} role="status">
+                              ⚠ {t(dups[i]![k]!.conflict ? 'teacher.editor.duplicateConflict' : 'teacher.editor.duplicateOf', { tests: dups[i]![k]!.same.map((j) => testLabel(task, j)).join(', ') })}
+                            </span>
+                          )}
+                          <div className="spacer" />
+                          <button type="button" onClick={() => setTest(i, k, { hidden: !x.hidden })}>
+                            {x.hidden ? t('teacher.editor.moveToShown') : t('teacher.editor.moveToHidden')}
+                          </button>
+                          <button type="button" className="danger" onClick={() => setTask(i, { tests: task.tests.filter((_, j) => j !== k) })}>{t('teacher.common.delete')}</button>
+                        </div>
+                        {task.language === 'sql' ? (
+                          <div className="grid2">
+                            <label>{t('teacher.editor.referenceSql')}<textarea className="code" rows={3} value={x.referenceSql ?? ''} onChange={(e) => setTest(i, k, { referenceSql: opt(e.target.value) })} /></label>
+                            <label>{t('teacher.editor.checkSql')}<textarea className="code" rows={3} value={x.checkSql ?? ''} onChange={(e) => setTest(i, k, { checkSql: opt(e.target.value) })} /></label>
+                            <label>{t('teacher.editor.setupSql')}<textarea className="code" rows={2} value={x.setupSql ?? ''} onChange={(e) => setTest(i, k, { setupSql: opt(e.target.value) })} /></label>
+                            <label className="check"><input type="checkbox" checked={x.ordered} onChange={(e) => setTest(i, k, { ordered: e.target.checked })} />{t('teacher.editor.ordered')}</label>
+                          </div>
+                        ) : (
+                          <div className="grid2">
+                            <label>{t('teacher.editor.input')}<textarea className="code" rows={3} value={x.input ?? ''} onChange={(e) => setTest(i, k, { input: e.target.value })} /></label>
+                            <label>{t('teacher.editor.expectedOutput')}<textarea className="code" rows={3} value={x.expectedOutput ?? ''} onChange={(e) => setTest(i, k, { expectedOutput: e.target.value })} /></label>
+                            <label>{t('teacher.editor.compareMode')}
+                              <select value={x.compareMode} onChange={(e) => setTest(i, k, { compareMode: e.target.value as Test['compareMode'] })}>
+                                {(['trim', 'tokens', 'exact'] as const).map((m) => <option key={m} value={m}>{t(`teacher.editor.compare.${m}`)}</option>)}
+                              </select>
+                            </label>
+                          </div>
+                        )}
+                        <label>{t('teacher.editor.hint')}<input value={x.hint ?? ''} onChange={(e) => setTest(i, k, { hint: opt(e.target.value) })} /></label>
+                      </div>
+                        );
+                      })}
+                      <button type="button" onClick={() => setTask(i, { tests: [...task.tests, { ...newTest(), hidden: group === 'hidden' }] })}>
+                        {t(group === 'hidden' ? 'teacher.editor.addHiddenTest' : 'teacher.editor.addShownTest')}
+                      </button>
                     </div>
-                    {task.language === 'sql' ? (
-                      <div className="grid2">
-                        <label>{t('teacher.editor.referenceSql')}<textarea className="code" rows={3} value={x.referenceSql ?? ''} onChange={(e) => setTest(i, k, { referenceSql: opt(e.target.value) })} /></label>
-                        <label>{t('teacher.editor.checkSql')}<textarea className="code" rows={3} value={x.checkSql ?? ''} onChange={(e) => setTest(i, k, { checkSql: opt(e.target.value) })} /></label>
-                        <label>{t('teacher.editor.setupSql')}<textarea className="code" rows={2} value={x.setupSql ?? ''} onChange={(e) => setTest(i, k, { setupSql: opt(e.target.value) })} /></label>
-                        <label className="check"><input type="checkbox" checked={x.ordered} onChange={(e) => setTest(i, k, { ordered: e.target.checked })} />{t('teacher.editor.ordered')}</label>
-                      </div>
-                    ) : (
-                      <div className="grid2">
-                        <label>{t('teacher.editor.input')}<textarea className="code" rows={3} value={x.input ?? ''} onChange={(e) => setTest(i, k, { input: e.target.value })} /></label>
-                        <label>{t('teacher.editor.expectedOutput')}<textarea className="code" rows={3} value={x.expectedOutput ?? ''} onChange={(e) => setTest(i, k, { expectedOutput: e.target.value })} /></label>
-                        <label>{t('teacher.editor.compareMode')}
-                          <select value={x.compareMode} onChange={(e) => setTest(i, k, { compareMode: e.target.value as Test['compareMode'] })}>
-                            {(['trim', 'tokens', 'exact'] as const).map((m) => <option key={m} value={m}>{t(`teacher.editor.compare.${m}`)}</option>)}
-                          </select>
-                        </label>
-                      </div>
-                    )}
-                    <label>{t('teacher.editor.hint')}<input value={x.hint ?? ''} onChange={(e) => setTest(i, k, { hint: opt(e.target.value) })} /></label>
-                  </div>
-                ))}
-                <button type="button" onClick={() => setTask(i, { tests: [...task.tests, newTest()] })}>{t('teacher.editor.addTest')}</button>
+                  );
+                })}
               </>
             )}
 
@@ -273,8 +308,58 @@ export function ExamEditor({ examId }: { examId?: number }) {
           <button type="button" onClick={() => set({ tasks: [...exam.tasks, newTask('code')] })}>{t('teacher.editor.addCode')}</button>
           <button type="button" onClick={() => set({ tasks: [...exam.tasks, newTask('choice')] })}>{t('teacher.editor.addChoiceTask')}</button>
           <button type="button" onClick={() => set({ tasks: [...exam.tasks, newTask('fill')] })}>{t('teacher.editor.addFill')}</button>
+          <button type="button" className="primary" onClick={() => setPicking(true)}>{t('teacher.library.addFrom')}</button>
         </div>
       </fieldset>
+      {picking && (
+        <LibraryPicker
+          onClose={() => setPicking(false)}
+          onAdd={(task) => update((e) => ({ ...e, tasks: [...e.tasks, task] }))}
+        />
+      )}
     </section>
+  );
+}
+
+/** Task without the ids the server added (they belong to the stored exam, not to a copy). */
+function stripIds(x: Task): Task {
+  const { ...task } = x;
+  delete (task as { id?: number }).id;
+  return { ...task, tests: task.tests.map(({ ...y }) => { delete (y as { id?: number }).id; return y; }) };
+}
+
+function LibraryPicker({ onAdd, onClose }: { onAdd: (t: Task) => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  const lib = useLibrary();
+  const [added, setAdded] = useState<Map<number, number>>(new Map());
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={t('teacher.library.addFrom')} onClick={onClose}>
+      <div className="modal wide" onClick={(e) => e.stopPropagation()}>
+        <div className="row">
+          <h2>{t('teacher.library.addFrom')}</h2>
+          <div className="spacer" />
+          <button type="button" onClick={onClose}>{t('teacher.common.close')}</button>
+        </div>
+        <ErrorText error={lib.error} />
+        {!lib.data ? <Loading /> : (
+          <LibraryList
+            items={lib.data}
+            actions={(q) => (
+              <button type="button" className="primary" onClick={() => {
+                onAdd(taskFromLibrary(q));
+                setAdded((m) => new Map(m).set(q.id, (m.get(q.id) ?? 0) + 1));
+              }}>
+                {added.get(q.id) ? `✓ ${t('teacher.library.added')}` : t('teacher.library.add')}
+              </button>
+            )}
+          />
+        )}
+      </div>
+    </div>
   );
 }

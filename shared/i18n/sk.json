@@ -13,7 +13,8 @@
       "exam_finished": "Písomku si už ukončil. Znova sa prihlásiť môžeš, len ak ti to povolí učiteľ."
     },
     "class": {
-      "not_found": "Trieda neexistuje."
+      "not_found": "Trieda neexistuje.",
+      "exists": "Trieda s názvom „{{name}}“ už existuje."
     },
     "student": {
       "not_found": "Žiak neexistuje."
@@ -37,7 +38,9 @@
     },
     "runner": {
       "busy": "Predchádzajúce spustenie ešte beží.",
-      "internal": "Kód sa nepodarilo spustiť pre chybu servera."
+      "internal": "Kód sa nepodarilo spustiť pre chybu servera.",
+      "not_running": "Program už nebeží.",
+      "restarted": "Server sa reštartoval, kým program bežal."
     },
     "submit": {
       "cooldown_one": "Ďalšie odovzdanie bude možné o {{count}} sekundu.",
@@ -47,8 +50,33 @@
     "submission": {
       "not_found": "Odovzdanie neexistuje."
     },
+    "connection": {
+      "required": "Aplikácia nie je spojená so serverom. Počkaj chvíľu a skús to znova."
+    },
+    "code": {
+      "out_of_sync": "Server ešte nedostal celý tvoj text. Skús to o chvíľu znova."
+    },
+    "client": {
+      "outdated": "Táto verzia aplikácie je pre server príliš stará. Zatvor aplikáciu a spusti ju znova, aby sa aktualizovala."
+    },
     "update": {
       "none": "Nie je zverejnená žiadna verzia aplikácie."
+    },
+    "edupage": {
+      "bad_credentials": "EduPage odmietla meno alebo heslo.",
+      "bad_school": "Zadaj adresu školy na EduPage, napr. mojaskola (z mojaskola.edupage.org).",
+      "busy": "Načítavanie z EduPage už prebieha.",
+      "captcha": "EduPage žiada overenie (captcha). Raz sa prihlás na EduPage v prehliadači a skús to znova.",
+      "no_students": "V tomto účte EduPage sa nenašli triedy so žiakmi.",
+      "two_factor": "Tento účet EduPage má dvojstupňové overenie, ktoré import nepodporuje.",
+      "unexpected": "EduPage odpovedala neočakávane. Skontroluj adresu školy.",
+      "unreachable": "EduPage je nedostupná. Je server pripojený na internet?"
+    },
+    "library": {
+      "empty": "Súbor neobsahuje žiadne otázky.",
+      "invalid_question": "Otázka {{n}} nie je platná ({{issues}}).",
+      "not_found": "Otázka už v knižnici nie je.",
+      "not_own": "Vymazať môžeš len otázky, ktoré si pridal sám."
     }
   },
   "session": {
@@ -81,7 +109,8 @@
       "classes": "Triedy",
       "logout": "Odhlásiť",
       "language": "Jazyk",
-      "docs": "Návod"
+      "docs": "Návod",
+      "library": "Knižnica otázok"
     },
     "error": {
       "network": "Server je nedostupný. Skontroluj pripojenie."
@@ -105,7 +134,9 @@
       "namePlaceholder": "napr. III.A informatika",
       "create": "Vytvoriť triedu",
       "students": "Žiaci",
-      "empty": "Zatiaľ nemáš žiadnu triedu."
+      "empty": "Zatiaľ tu nie sú žiadne triedy.",
+      "createdBy": "Vytvoril/a",
+      "shared": "Triedy sú spoločné pre všetkých učiteľov: každý ich vidí a môže im dať písomku."
     },
     "students": {
       "name": "Meno",
@@ -142,7 +173,13 @@
       "openConfirm": "Spustiť písomku? Žiaci ju uvidia hneď a úlohy sa už nebudú dať meniť.",
       "close": "Ukončiť písomku",
       "closeConfirm": "Ukončiť písomku? Žiaci už nebudú môcť odovzdávať a spustí sa finálne hodnotenie na skrytých testoch.",
-      "deleteConfirm": "Natrvalo zmazať písomku „{{title}}“ so všetkými odovzdaniami a záznamami?"
+      "deleteConfirm": "Natrvalo zmazať písomku „{{title}}“ so všetkými odovzdaniami a záznamami?",
+      "created": "Vytvorená",
+      "tasks": "Úlohy",
+      "prepared": "Pripravené",
+      "emptyPrepared": "Žiadne pripravené písomky. Vytvor novú cez „Nová písomka“.",
+      "startedTitle": "Prebiehajúce a ukončené",
+      "emptyStarted": "Zatiaľ nebola spustená žiadna písomka."
     },
     "editor": {
       "newTitle": "Nová písomka",
@@ -209,7 +246,16 @@
       "duplicatesSummary": "Niektoré testy majú rovnaký vstup ako iný test (úlohy {{tasks}}). Testujú to isté, zváž ich zmenu.",
       "duplicateOf": "rovnaký vstup ako test {{tests}}",
       "duplicateConflict": "rovnaký vstup ako test {{tests}}, ale iný očakávaný výstup — testy si odporujú",
-      "phpHelp": "PHP: kód bez značky <?php sa spustí celý ako PHP (značku netreba písať). Ak kód obsahuje <?php alebo <?=, je to bežný PHP súbor: text mimo značiek (napr. HTML) sa vypíše tak, ako je."
+      "phpHelp": "PHP: kód bez značky <?php sa spustí celý ako PHP (značku netreba písať). Ak kód obsahuje <?php alebo <?=, je to bežný PHP súbor: text mimo značiek (napr. HTML) sa vypíše tak, ako je.",
+      "moveToHidden": "Presunúť medzi skryté",
+      "moveToShown": "Presunúť medzi zobrazené",
+      "shownTests": "Zobrazené testy",
+      "hiddenTests": "Skryté testy",
+      "shownTestsHelp": "Spúšťajú sa pri každom „Odovzdať“ počas písomky. Žiak vidí len to, či prešli, a ich nápovedu, nikdy vstup ani výstup.",
+      "hiddenTestsHelp": "Spúšťajú sa len pri záverečnom hodnotení po písomke (spolu so zobrazenými). Sem patria hraničné prípady.",
+      "addShownTest": "Pridať zobrazený test",
+      "addHiddenTest": "Pridať skrytý test",
+      "hiddenTestN": "Skrytý test {{n}}"
     },
     "languages": {
       "python": "Python",
@@ -234,7 +280,8 @@
       "finished": "ukončil o {{time}}",
       "finishedHelp": "Žiak písomku ukončil sám v aplikácii. Kód z editora sa ohodnotil a znova sa prihlásiť nemôže.",
       "unfinish": "Povoliť znova",
-      "unfinishConfirm": "Povoliť žiakovi {{name}} znova sa prihlásiť a pokračovať v písomke?"
+      "unfinishConfirm": "Povoliť žiakovi {{name}} znova sa prihlásiť a pokračovať v písomke?",
+      "flagsOf": "Upozornenia žiaka {{name}}"
     },
     "flags": {
       "none": "Žiadne podozrenia.",
@@ -262,6 +309,22 @@
       "source": {
         "native": "systémová kontrola",
         "web": "kontrola v aplikácii"
+      },
+      "students_one": "{{count}} žiak",
+      "students_few": "{{count}} žiaci",
+      "students_many": "{{count}} žiakov",
+      "students_other": "{{count}} žiakov",
+      "cat": {
+        "paste": "Vkladanie",
+        "shortcuts": "Zablokované skratky",
+        "window": "Opustenie okna",
+        "capture": "Zdieľanie / snímanie obrazovky",
+        "ai": "Lokálna AI",
+        "vm": "Virtuálny počítač",
+        "network": "Sieť / internet",
+        "tampering": "Zásahy do aplikácie",
+        "connection": "Pripojenie a prihlásenia",
+        "other": "Ostatné"
       }
     },
     "results": {
@@ -320,7 +383,9 @@
       "openNow": "(žiak mal vtedy otvorenú úlohu {{task}})",
       "finals": "Záverečné hodnotenie",
       "visibleTests": "viditeľné",
-      "hiddenTests": "skryté"
+      "hiddenTests": "skryté",
+      "skipIdle": "Preskakovať pauzy",
+      "skipIdleHelp": "Pauzy v písaní sa prehrajú okamžite namiesto v skutočnom čase."
     },
     "reference": {
       "title": "Vzorové riešenie",
@@ -369,6 +434,59 @@
       "line": "Riadok {{n}}",
       "remove": "Odstrániť riadok {{n}}",
       "preview": "Žiaci uvidia pod zadaním:"
+    },
+    "library": {
+      "title": "Knižnica otázok",
+      "help": "Otázky spoločné pre všetkých učiteľov. Do písomky ich pridáš tlačidlom „Pridať z knižnice“ v editore písomky. Tu môžeš importovať JSON súbor s otázkami (formát je v question-library/AGENTS.md).",
+      "import": "Importovať JSON",
+      "imported_one": "Importovaná {{count}} otázka.",
+      "imported_few": "Importované {{count}} otázky.",
+      "imported_many": "Importovaných {{count}} otázok.",
+      "imported_other": "Importovaných {{count}} otázok.",
+      "search": "Hľadať",
+      "kind": "Typ",
+      "topic": "Téma",
+      "allKinds": "Všetky typy",
+      "allLanguages": "Všetky jazyky",
+      "allTopics": "Všetky témy",
+      "count": "{{count}} z {{total}}",
+      "none": "Žiadna otázka nevyhovuje.",
+      "fromFile": "súbor knižnice",
+      "testsSummary": "zobrazené testy: {{shown}}, skryté: {{hidden}}",
+      "hasReference": "so vzorovým riešením",
+      "deleteConfirm": "Vymazať „{{title}}“ z knižnice? Písomky, ktoré ju používajú, si nechajú svoju kópiu.",
+      "addFrom": "Pridať z knižnice",
+      "add": "Pridať",
+      "added": "Pridané",
+      "saveTask": "Uložiť do knižnice",
+      "saved": "v knižnici"
+    },
+    "edupage": {
+      "title": "Import z EduPage",
+      "help": "Prihlás sa svojím účtom EduPage a triedy školy sa tu vytvoria so všetkými žiakmi. Heslo sa použije len na toto jedno prihlásenie a neukladá sa. Server musí byť pripojený na internet.",
+      "school": "Škola (adresa na EduPage)",
+      "schoolPlaceholder": "mojaskola (mojaskola.edupage.org)",
+      "username": "Meno na EduPage",
+      "password": "Heslo na EduPage",
+      "load": "Načítať triedy",
+      "found_one": "{{count}} trieda v {{school}}.edupage.org",
+      "found_few": "{{count}} triedy v {{school}}.edupage.org",
+      "found_many": "{{count}} tried v {{school}}.edupage.org",
+      "found_other": "{{count}} tried v {{school}}.edupage.org",
+      "all": "Označiť všetky",
+      "none": "Zrušiť výber",
+      "logout": "Hotovo",
+      "students_one": "{{count}} žiak",
+      "students_few": "{{count}} žiaci",
+      "students_many": "{{count}} žiakov",
+      "students_other": "{{count}} žiakov",
+      "exists": "už existuje: pridajú sa len chýbajúci žiaci",
+      "mergeHelp": "Žiaci dostanú nové prihlasovacie mená a heslá, ktoré si potom vytlačíš. Žiaci, ktorí už v triede sú (rovnaké meno), sa preskočia, takže opakovaný import nič nezdvojí.",
+      "import_one": "Importovať {{count}} triedu",
+      "import_few": "Importovať {{count}} triedy",
+      "import_many": "Importovať {{count}} tried",
+      "import_other": "Importovať {{count}} tried",
+      "nothingNew": "Všetci títo žiaci tu už boli, nové účty sa nevytvorili."
     }
   },
   "flag": {
@@ -386,11 +504,14 @@
     "anticheat_network": "Ďalšia sieť / internet",
     "anticheat_llm": "Lokálny jazykový model (AI)",
     "anticheat_capture": "Softvér na zdieľanie / snímanie obrazovky",
-    "malformed_event": "Poškodená udalosť"
+    "malformed_event": "Poškodená udalosť",
+    "no_live_connection": "Používa server bez aplikácie",
+    "code_mismatch": "Odovzdaný kód nebol napísaný v aplikácii"
   },
   "student": {
     "app": {
-      "title": "Písomka"
+      "title": "Písomka",
+      "only": "Táto obrazovka funguje iba v nainštalovanej aplikácii na písomky."
     },
     "language": "Jazyk",
     "logout": "Odhlásiť sa",
@@ -437,8 +558,18 @@
       "submitIn_many": "Odovzdať o {{count}} s",
       "submitIn_other": "Odovzdať o {{count}} s",
       "running": "Beží…",
-      "empty": "Tu uvidíš výstup programu a chyby. „Spustiť“ použije vstup nižšie, „Odovzdať“ kód otestuje.",
-      "emptySql": "Tu uvidíš výsledok dopytu. „Spustiť“ ho vykoná na databáze úlohy, „Odovzdať“ ho otestuje."
+      "empty": "„Spustiť“ tu spustí tvoj program: jeho výstup sa zobrazuje počas behu a vstup píšeš sem. „Odovzdať“ otestuje tvoj kód.",
+      "emptySql": "Tu uvidíš výsledok dopytu. „Spustiť“ ho vykoná na databáze úlohy, „Odovzdať“ ho otestuje.",
+      "clear": "Vymazať",
+      "exitCode": "návratový kód {{code}}",
+      "exited": "Program skončil (návratový kód {{code}})",
+      "inputLine": "Vstup programu",
+      "keysHelp": "Píš vstup programu a stlač Enter · Ctrl+D ukončí vstup · Ctrl+C zastaví program",
+      "outputLimit": "Program vypísal priveľa a bol zastavený.",
+      "starting": "Spúšťam…",
+      "stop": "Zastaviť",
+      "stopped": "Program zastavený",
+      "testing": "Testujem…"
     },
     "result": {
       "compile": "Chyba kompilácie",
@@ -487,6 +618,7 @@
     "skipped": "nespustený"
   },
   "bounds": {
+    "decimalMark": ",",
     "title": "Vstup a jeho rozsah",
     "help": "Každá položka je jeden riadok vstupu, v tomto poradí.",
     "int": "{{name}} – celé číslo, {{min}} ≤ {{name}} ≤ {{max}}",

@@ -2,15 +2,16 @@
 // with an edits-over-time graph that shows which question the student had open when, and jumps
 // to flagged moments. Reconstruction uses the same applyChanges() as the server analyzer.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { getRecording } from '../recordings.ts';
 import { useTranslation } from 'react-i18next';
 import { get } from '../api.ts';
 import { useLoad } from '../hooks.ts';
 import { ErrorText, Loading, SeverityDot, fmtTime } from '../components/ui.tsx';
-import { FlagDetails, type FlagRow } from '../components/flags.tsx';
+import { FlagDetails, FlagGroups, type FlagRow } from '../components/flags.tsx';
 import { TestSquare } from '../components/TestSquare.tsx';
 import { applyChanges, type Change } from '../../../shared/src/telemetry.ts';
 
-interface RawEvent { sessionId: string; seq: number; type: string; taskId: number | null; clientTs: number | string; serverTs: string; payload: any }
+export interface RawEvent { id: number; seq: number; type: string; taskId: number | null; clientTs: number; payload: any }
 interface Submission { id: number; taskId: number; mode: string; status: string; code: string; stdin: string | null; result: any; createdAt: string }
 interface ExamInfo {
   title: string; openedAt: string | null; closedAt: string | null;
@@ -35,7 +36,9 @@ interface Frame {
 interface Segment { taskId: number; from: number; to: number }
 
 const CHECKPOINT_EVERY = 50;
-const SPEEDS = [1, 4, 16, 64];
+const SPEEDS = [1, 4, 16, 64, 256, 1024];
+/** "Skip pauses": a pause in the writing never takes longer than this to play, ms of real time. */
+const IDLE_GAP_MS = 250;
 /** Question colours (lanes and code-length lines), by position in the exam. */
 const COLORS = ['#2557d6', '#d9480f', '#2b8a3e', '#ae3ec9', '#0c8599', '#e67700', '#c2255c', '#5c7cfa', '#495057', '#74b816'];
 export const taskColor = (i: number) => COLORS[i % COLORS.length]!;
@@ -119,7 +122,9 @@ function fromTimeInput(v: string, dayOf: number): number | null {
 export function Replay({ examId, studentId }: { examId: number; studentId: number }) {
   const { t, i18n } = useTranslation();
   const exam = useLoad(() => get<ExamInfo>(`/teacher/exams/${examId}`), [examId]);
-  const events = useLoad(() => get<RawEvent[]>(`/teacher/exams/${examId}/students/${studentId}/telemetry`), [examId, studentId]);
+  // the whole recording is downloaded once when the student is opened; while the exam runs only
+  // new events are fetched (recordings.ts)
+  const events = useLoad(() => getRecording(examId, studentId), [examId, studentId], 5000);
   const subs = useLoad(() => get<Submission[]>(`/teacher/exams/${examId}/students/${studentId}/submissions`), [examId, studentId]);
   const allFlags = useLoad(() => get<FlagRow[]>(`/teacher/exams/${examId}/flags`), [examId]);
   const overview = useLoad(() => get<{ id: number; displayName: string; finishedAt: string | null }[]>(`/teacher/exams/${examId}/overview`), [examId]);
@@ -132,8 +137,10 @@ export function Replay({ examId, studentId }: { examId: number; studentId: numbe
   };
 
   const evs = useMemo(
-    () => [...(events.data ?? [])].sort((a, b) => Number(a.clientTs) - Number(b.clientTs) || a.seq - b.seq),
-    [events.data],
+    () => [...(events.data?.events ?? [])].sort((a, b) => a.clientTs - b.clientTs || a.seq - b.seq || a.id - b.id),
+    // a new array only when the recording grew
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [events.data?.events.length, events.data?.last],
   );
   const timeline = useMemo(() => buildTimeline(evs), [evs]);
   const { frames } = timeline;
@@ -145,14 +152,25 @@ export function Replay({ examId, studentId }: { examId: number; studentId: numbe
 
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(4);
+  const [speed, setSpeed] = useState(16);
+  const [skipIdle, setSkipIdle] = useState(true);
   const [viewSub, setViewSub] = useState<Submission | null>(null);
-  useEffect(() => { setFrame(Math.max(0, frames.length - 1)); setPlaying(false); }, [frames]);
+  const frameRef = useRef(0);
+  frameRef.current = frame;
+  // first load: show the end; when the recording grows (exam still running), follow the end
+  // only if the teacher was there and not playing
+  const prevLen = useRef(0);
+  useEffect(() => {
+    const was = prevLen.current;
+    prevLen.current = frames.length;
+    if (!was || (frameRef.current >= was - 1 && !playing)) setFrame(Math.max(0, frames.length - 1));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frames]);
 
   // this student's test: from their first to their last recorded moment
   const studentRange = useMemo(() => {
     const ts = [
-      ...evs.map((e) => Number(e.clientTs)),
+      ...(evs.length ? [evs[0]!.clientTs, evs[evs.length - 1]!.clientTs] : []),
       ...shownSubs.map((s) => serverMs(s.createdAt)),
       ...flags.map(flagTs),
       ...(finishedAt ? [serverMs(finishedAt)] : []),
@@ -176,23 +194,31 @@ export function Replay({ examId, studentId }: { examId: number; studentId: numbe
   useEffect(() => setView(null), [studentId]);
   const range = view ?? studentRange;
 
-  // playback: advance a virtual clock and show the last frame at or before it
-  const clock = useRef(0);
+  // playback: a virtual clock driven by animation frames shows the last frame at or before it;
+  // with "skip pauses" the clock jumps over idle stretches, so only the writing takes time
   useEffect(() => {
     if (!playing || !frames.length) return;
-    clock.current = frames[frame]?.ts ?? frames[0]!.ts;
-    const tick = setInterval(() => {
-      clock.current += 100 * speed;
-      setFrame((cur) => {
-        let i = cur;
-        while (i + 1 < frames.length && frames[i + 1]!.ts <= clock.current) i++;
-        if (i >= frames.length - 1) setPlaying(false);
-        return i;
-      });
-    }, 100);
-    return () => clearInterval(tick);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, speed, frames]);
+    let clock = frames[frameRef.current]?.ts ?? frames[0]!.ts;
+    let prev = performance.now();
+    let raf = 0;
+    const step = (now: number) => {
+      clock += Math.min(100, now - prev) * speed;
+      prev = now;
+      let i = frameRef.current;
+      const next = frames[i + 1];
+      if (skipIdle && next && next.ts - clock > IDLE_GAP_MS * speed) clock = next.ts - IDLE_GAP_MS * speed;
+      while (i + 1 < frames.length && frames[i + 1]!.ts <= clock) i++;
+      if (i !== frameRef.current) { frameRef.current = i; setFrame(i); }
+      if (i >= frames.length - 1) { setPlaying(false); return; }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, speed, skipIdle, frames]);
+  const togglePlay = () => {
+    if (!playing && frame >= frames.length - 1) setFrame(0);
+    setPlaying(!playing);
+  };
 
   const jumpToTime = (ts: number) => {
     let i = 0;
@@ -248,7 +274,7 @@ export function Replay({ examId, studentId }: { examId: number; studentId: numbe
 
       {!frames.length ? <p className="muted">{t('teacher.replay.noEvents')}</p> : (
         <div className="row player">
-          <button type="button" className="primary" onClick={() => setPlaying(!playing)}>
+          <button type="button" className="primary" onClick={togglePlay}>
             {playing ? t('teacher.replay.pause') : t('teacher.replay.play')}
           </button>
           <button type="button" onClick={() => setFrame(Math.max(0, frame - 1))} aria-label={t('teacher.replay.back')}>◀</button>
@@ -262,6 +288,9 @@ export function Replay({ examId, studentId }: { examId: number; studentId: numbe
             <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
               {SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}
             </select>
+          </label>
+          <label className="check" title={t('teacher.replay.skipIdleHelp')}>
+            <input type="checkbox" checked={skipIdle} onChange={(e) => setSkipIdle(e.target.checked)} />{t('teacher.replay.skipIdle')}
           </label>
           <span className="muted small">
             {fmtTime(cur?.ts, i18n.language)} · {t('teacher.replay.frame', { n: frame + 1, total: frames.length })}
@@ -334,18 +363,18 @@ export function Replay({ examId, studentId }: { examId: number; studentId: numbe
           <div className="card">
             <h2>{t('teacher.live.flags')}</h2>
             <p className="muted small">{t('teacher.flags.disclaimer')}</p>
-            {!flags.length ? <p className="muted">{t('teacher.flags.none')}</p> : (
-              <ul className="plain">
-                {flags.map((f) => (
-                  <li key={f.id}>
-                    <button type="button" className="link" onClick={() => jumpToTime(flagTs(f))}>
-                      <SeverityDot level={f.severity} /> {fmtTime(flagTs(f), i18n.language)} · {t(`flag.${f.type}`, { defaultValue: f.type })}
-                    </button>{' '}
-                    <FlagDetails f={f} />
-                  </li>
-                ))}
-              </ul>
-            )}
+            <FlagGroups
+              flags={flags}
+              perStudent={false}
+              renderItem={(f) => (
+                <>
+                  <button type="button" className="link" onClick={() => jumpToTime(flagTs(f))}>
+                    <SeverityDot level={f.severity} /> {fmtTime(flagTs(f), i18n.language)} · {t(`flag.${f.type}`, { defaultValue: f.type })}
+                  </button>{' '}
+                  <FlagDetails f={f} />
+                </>
+              )}
+            />
           </div>
         </aside>
       </div>
@@ -431,46 +460,87 @@ function Graph(props: {
   const { min, max } = props.range;
   const x = (ts: number) => ((ts - min) / (max - min)) * W;
   const inView = (ts: number) => ts >= min && ts <= max;
-  const visible = props.frames.filter((f) => inView(f.ts));
-  // scale over everything drawn, including lengths carried in from before the window
-  const maxLen = Math.max(1, ...props.frames.filter((f) => f.ts <= max).map((f) => f.len));
-  const y = (len: number) => TOP + PLOT - (len / maxLen) * PLOT;
-  const color = (taskId: number) => taskColor(props.taskIndex.get(taskId) ?? 0);
-
-  // one line per question; carry the last point before the window in so lines start at the edge
-  const byTask = new Map<number, Frame[]>();
-  for (const f of props.frames) {
-    const list = byTask.get(f.taskId) ?? [];
-    byTask.set(f.taskId, list);
-    list.push(f);
-  }
-  const paths = [...byTask.entries()].map(([taskId, fs]) => {
-    const pts: [number, number][] = [];
-    let last: Frame | null = null;
-    for (const f of fs) {
-      if (f.ts < min) { last = f; continue; }
-      if (f.ts > max) break;
-      if (last && !pts.length) pts.push([0, y(last.len)]);
-      pts.push([x(f.ts), y(f.len)]);
-      last = f;
-    }
-    if (!pts.length && last && last.ts < min) pts.push([0, y(last.len)]);
-    if (pts.length && last) pts.push([Math.min(W, x(Math.min(max, props.range.max))), pts[pts.length - 1]![1]]);
-    return { taskId, d: pts.map(([a, b], i) => `${i ? 'L' : 'M'}${a.toFixed(1)},${b.toFixed(1)}`).join(' ') };
-  });
-
-  // out-of-window periods from the native check
-  const outs: [number, number][] = [];
-  let since: number | null = null;
-  for (const e of props.events) {
-    if (e.type !== 'window') continue;
-    const ts = Number(e.clientTs);
-    if (e.payload?.state === 'out' && since === null) since = ts;
-    if (e.payload?.state === 'in' && since !== null) { outs.push([since, ts]); since = null; }
-  }
-  if (since !== null) outs.push([since, max]);
-
   const clip = (a: number, b: number): [number, number] | null => (b < min || a > max ? null : [Math.max(a, min), Math.min(b, max)]);
+
+  // Everything but the cursor and the drag selection: built again only when the data or the
+  // time window changes, not on every frame of the playback.
+  const layer = useMemo(() => {
+    const visible = props.frames.filter((f) => inView(f.ts));
+    // scale over everything drawn, including lengths carried in from before the window
+    let maxLen = 1; // a loop: spreading tens of thousands of frames into Math.max overflows the stack
+    for (const f of props.frames) if (f.ts <= max && f.len > maxLen) maxLen = f.len;
+    const y = (len: number) => TOP + PLOT - (len / maxLen) * PLOT;
+    const color = (taskId: number) => taskColor(props.taskIndex.get(taskId) ?? 0);
+
+    // one line per question; carry the last point before the window in so lines start at the edge
+    const byTask = new Map<number, Frame[]>();
+    for (const f of props.frames) {
+      const list = byTask.get(f.taskId) ?? [];
+      byTask.set(f.taskId, list);
+      list.push(f);
+    }
+    const paths = [...byTask.entries()].map(([taskId, fs]) => {
+      const pts: [number, number][] = [];
+      let last: Frame | null = null;
+      for (const f of fs) {
+        if (f.ts < min) { last = f; continue; }
+        if (f.ts > max) break;
+        if (last && !pts.length) pts.push([0, y(last.len)]);
+        pts.push([x(f.ts), y(f.len)]);
+        last = f;
+      }
+      if (!pts.length && last && last.ts < min) pts.push([0, y(last.len)]);
+      if (pts.length && last) pts.push([Math.min(W, x(Math.min(max, props.range.max))), pts[pts.length - 1]![1]]);
+      return { taskId, d: pts.map(([a, b], i) => `${i ? 'L' : 'M'}${a.toFixed(1)},${b.toFixed(1)}`).join(' ') };
+    });
+
+    // out-of-window periods from the native check
+    const outs: [number, number][] = [];
+    let since: number | null = null;
+    for (const e of props.events) {
+      if (e.type !== 'window') continue;
+      const ts = Number(e.clientTs);
+      if (e.payload?.state === 'out' && since === null) since = ts;
+      if (e.payload?.state === 'in' && since !== null) { outs.push([since, ts]); since = null; }
+    }
+    if (since !== null) outs.push([since, max]);
+
+    return (
+      <>
+        {props.segments.map((s, i) => {
+          const c = clip(s.from, s.to);
+          if (!c) return null;
+          const w = Math.max(1.5, x(c[1]) - x(c[0]));
+          const n = (props.taskIndex.get(s.taskId) ?? -1) + 1;
+          return (
+            <g key={i}>
+              <rect className="g-lane" x={x(c[0])} y={LANE} width={w} height={LANE_H} fill={color(s.taskId)} />
+              <rect className="g-lane-bg" x={x(c[0])} y={TOP} width={w} height={PLOT} fill={color(s.taskId)} />
+              {w > 14 && <text className="g-lane-label" x={x(c[0]) + w / 2} y={LANE + 13} textAnchor="middle">{n || '?'}</text>}
+            </g>
+          );
+        })}
+        {outs.map(([a, b], i) => {
+          const c = clip(a, b);
+          return c && <rect key={i} className="g-out" x={x(c[0])} y={TOP} width={Math.max(2, x(c[1]) - x(c[0]))} height={PLOT} />;
+        })}
+        <line className="g-axis" x1={0} x2={W} y1={TOP + PLOT} y2={TOP + PLOT} />
+        {paths.map((p) => <path key={p.taskId} className="g-len" d={p.d} stroke={color(p.taskId)} />)}
+        {visible.filter((f) => f.paste).map((f, i) => <circle key={i} className="g-paste" cx={x(f.ts)} cy={y(f.len)} r={4} />)}
+        {props.events.filter((e) => e.type === 'paste_blocked' && inView(Number(e.clientTs))).map((e, i) => (
+          <rect key={i} className="g-blocked" x={x(Number(e.clientTs)) - 3} y={MARK - 3} width={6} height={6} />
+        ))}
+        {props.subs.filter((s) => inView(serverMs(s.createdAt))).map((s) => {
+          const sx = x(serverMs(s.createdAt));
+          return <path key={s.id} className={s.mode === 'grade' ? 'g-grade' : 'g-run'} d={`M${sx},${MARK + 6} l-5,9 l10,0 z`} />;
+        })}
+        {props.flags.filter((f) => inView(props.flagTs(f))).map((f) => (
+          <line key={f.id} className={`g-flag sev${f.severity}`} x1={x(props.flagTs(f))} x2={x(props.flagTs(f))} y1={TOP} y2={TOP + PLOT} />
+        ))}
+      </>
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.frames, props.events, props.flags, props.subs, props.segments, props.taskIndex, min, max]);
 
   // click = jump, drag = zoom
   const drag = useRef<{ x0: number; x1: number } | null>(null);
@@ -501,36 +571,7 @@ function Graph(props: {
       >
         <defs><clipPath id="plot-clip"><rect x={0} y={0} width={W} height={H} /></clipPath></defs>
         <g clipPath="url(#plot-clip)">
-          {props.segments.map((s, i) => {
-            const c = clip(s.from, s.to);
-            if (!c) return null;
-            const w = Math.max(1.5, x(c[1]) - x(c[0]));
-            const n = (props.taskIndex.get(s.taskId) ?? -1) + 1;
-            return (
-              <g key={i}>
-                <rect className="g-lane" x={x(c[0])} y={LANE} width={w} height={LANE_H} fill={color(s.taskId)} />
-                <rect className="g-lane-bg" x={x(c[0])} y={TOP} width={w} height={PLOT} fill={color(s.taskId)} />
-                {w > 14 && <text className="g-lane-label" x={x(c[0]) + w / 2} y={LANE + 13} textAnchor="middle">{n || '?'}</text>}
-              </g>
-            );
-          })}
-          {outs.map(([a, b], i) => {
-            const c = clip(a, b);
-            return c && <rect key={i} className="g-out" x={x(c[0])} y={TOP} width={Math.max(2, x(c[1]) - x(c[0]))} height={PLOT} />;
-          })}
-          <line className="g-axis" x1={0} x2={W} y1={TOP + PLOT} y2={TOP + PLOT} />
-          {paths.map((p) => <path key={p.taskId} className="g-len" d={p.d} stroke={color(p.taskId)} />)}
-          {visible.filter((f) => f.paste).map((f, i) => <circle key={i} className="g-paste" cx={x(f.ts)} cy={y(f.len)} r={4} />)}
-          {props.events.filter((e) => e.type === 'paste_blocked' && inView(Number(e.clientTs))).map((e, i) => (
-            <rect key={i} className="g-blocked" x={x(Number(e.clientTs)) - 3} y={MARK - 3} width={6} height={6} />
-          ))}
-          {props.subs.filter((s) => inView(serverMs(s.createdAt))).map((s) => {
-            const sx = x(serverMs(s.createdAt));
-            return <path key={s.id} className={s.mode === 'grade' ? 'g-grade' : 'g-run'} d={`M${sx},${MARK + 6} l-5,9 l10,0 z`} />;
-          })}
-          {props.flags.filter((f) => inView(props.flagTs(f))).map((f) => (
-            <line key={f.id} className={`g-flag sev${f.severity}`} x1={x(props.flagTs(f))} x2={x(props.flagTs(f))} y1={TOP} y2={TOP + PLOT} />
-          ))}
+          {layer}
           {props.cursor !== null && inView(props.cursor) && <line className="g-cursor" x1={x(props.cursor)} x2={x(props.cursor)} y1={0} y2={H - 14} />}
           {sel && <rect className="g-sel" x={x(Math.min(sel.x0, sel.x1))} y={0} width={Math.abs(x(sel.x1) - x(sel.x0))} height={H - 14} />}
         </g>

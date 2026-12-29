@@ -13,7 +13,8 @@
       "exam_finished": "You have already ended this exam. You can only log in again if your teacher allows it."
     },
     "class": {
-      "not_found": "Class not found."
+      "not_found": "Class not found.",
+      "exists": "A class named “{{name}}” already exists."
     },
     "student": {
       "not_found": "Student not found."
@@ -37,7 +38,9 @@
     },
     "runner": {
       "busy": "Your previous run is still in progress.",
-      "internal": "The code could not be run because of a server error."
+      "internal": "The code could not be run because of a server error.",
+      "not_running": "The program is no longer running.",
+      "restarted": "The server restarted while the program was running."
     },
     "submit": {
       "cooldown_one": "You can submit again in {{count}} second.",
@@ -46,8 +49,33 @@
     "submission": {
       "not_found": "Submission not found."
     },
+    "connection": {
+      "required": "The app is not connected to the server. Wait a moment and try again."
+    },
+    "code": {
+      "out_of_sync": "Not all of your typing has reached the server yet. Try again in a moment."
+    },
+    "client": {
+      "outdated": "This version of the app is too old for the server. Close the app and start it again to update it."
+    },
     "update": {
       "none": "No app version has been published."
+    },
+    "edupage": {
+      "bad_credentials": "EduPage rejected the user name or password.",
+      "bad_school": "Enter the school's EduPage address, e.g. myschool (from myschool.edupage.org).",
+      "busy": "Loading from EduPage is already in progress.",
+      "captcha": "EduPage asks for a captcha. Log in to EduPage in a browser once, then try again.",
+      "no_students": "No classes with students were found in this EduPage account.",
+      "two_factor": "This EduPage account uses two-step verification, which the import does not support.",
+      "unexpected": "EduPage answered in an unexpected way. Check the school address.",
+      "unreachable": "EduPage cannot be reached. Is the server connected to the internet?"
+    },
+    "library": {
+      "empty": "The file contains no questions.",
+      "invalid_question": "Question {{n}} is not valid ({{issues}}).",
+      "not_found": "The question is no longer in the library.",
+      "not_own": "You can delete only questions you added yourself."
     }
   },
   "session": {
@@ -80,7 +108,8 @@
       "classes": "Classes",
       "logout": "Log out",
       "language": "Language",
-      "docs": "Documentation"
+      "docs": "Documentation",
+      "library": "Question library"
     },
     "error": {
       "network": "The server is unreachable. Check the connection."
@@ -104,7 +133,9 @@
       "namePlaceholder": "e.g. 3A computer science",
       "create": "Create class",
       "students": "Students",
-      "empty": "You have no classes yet."
+      "empty": "There are no classes yet.",
+      "createdBy": "Created by",
+      "shared": "Classes are shared by all teachers: every teacher sees them and can give exams to them."
     },
     "students": {
       "name": "Name",
@@ -141,7 +172,13 @@
       "openConfirm": "Start the exam? Students see it immediately and tasks can no longer be changed.",
       "close": "End exam",
       "closeConfirm": "End the exam? Students can no longer submit and final grading on hidden tests starts.",
-      "deleteConfirm": "Permanently delete exam “{{title}}” with all submissions and recordings?"
+      "deleteConfirm": "Permanently delete exam “{{title}}” with all submissions and recordings?",
+      "created": "Created",
+      "tasks": "Tasks",
+      "prepared": "Prepared",
+      "emptyPrepared": "No prepared exams. Create one with “New exam”.",
+      "startedTitle": "In progress and finished",
+      "emptyStarted": "No exam has been started yet."
     },
     "editor": {
       "newTitle": "New exam",
@@ -208,7 +245,16 @@
       "duplicatesSummary": "Some tests have the same input as another test (tasks {{tasks}}). They test the same thing; consider changing them.",
       "duplicateOf": "same input as test {{tests}}",
       "duplicateConflict": "same input as test {{tests}} but a different expected output; the tests contradict each other",
-      "phpHelp": "PHP: code without a <?php tag runs entirely as PHP (no tag needed). If the code contains <?php or <?=, it is a normal PHP file: text outside the tags (e.g. HTML) is printed as it is."
+      "phpHelp": "PHP: code without a <?php tag runs entirely as PHP (no tag needed). If the code contains <?php or <?=, it is a normal PHP file: text outside the tags (e.g. HTML) is printed as it is.",
+      "moveToHidden": "Make hidden",
+      "moveToShown": "Make shown",
+      "shownTests": "Shown tests",
+      "hiddenTests": "Hidden tests",
+      "shownTestsHelp": "Run on every “Submit” during the exam. Students see only whether each passed and its hint, never the input or output.",
+      "hiddenTestsHelp": "Run only for the final grade after the exam (with the shown tests). Put edge cases here.",
+      "addShownTest": "Add shown test",
+      "addHiddenTest": "Add hidden test",
+      "hiddenTestN": "Hidden test {{n}}"
     },
     "languages": {
       "python": "Python",
@@ -231,7 +277,8 @@
       "finished": "ended at {{time}}",
       "finishedHelp": "The student ended the exam in the app. The code in their editor was graded and they cannot log in again.",
       "unfinish": "Let back in",
-      "unfinishConfirm": "Let {{name}} log in again and continue the exam?"
+      "unfinishConfirm": "Let {{name}} log in again and continue the exam?",
+      "flagsOf": "Flags of {{name}}"
     },
     "flags": {
       "none": "No flags.",
@@ -257,6 +304,20 @@
       "source": {
         "native": "system check",
         "web": "in-app check"
+      },
+      "students_one": "{{count}} student",
+      "students_other": "{{count}} students",
+      "cat": {
+        "paste": "Pasting",
+        "shortcuts": "Blocked shortcuts",
+        "window": "Leaving the window",
+        "capture": "Screen sharing / capture",
+        "ai": "Local AI",
+        "vm": "Virtual machine",
+        "network": "Network / internet",
+        "tampering": "Tampering with the app",
+        "connection": "Connection and logins",
+        "other": "Other"
       }
     },
     "results": {
@@ -315,7 +376,9 @@
       "openNow": "(the student had question {{task}} open then)",
       "finals": "Final grading",
       "visibleTests": "visible",
-      "hiddenTests": "hidden"
+      "hiddenTests": "hidden",
+      "skipIdle": "Skip pauses",
+      "skipIdleHelp": "Pauses in writing are played in a moment instead of in real time."
     },
     "reference": {
       "title": "Reference solution",
@@ -362,6 +425,51 @@
       "line": "Line {{n}}",
       "remove": "Remove line {{n}}",
       "preview": "Students see under the instructions:"
+    },
+    "library": {
+      "title": "Question library",
+      "help": "Questions shared by all teachers. Add them to an exam with “Add from library” in the exam editor. A JSON file of questions (format in question-library/AGENTS.md) can be imported here.",
+      "import": "Import JSON",
+      "imported_one": "Imported {{count}} question.",
+      "imported_other": "Imported {{count}} questions.",
+      "search": "Search",
+      "kind": "Kind",
+      "topic": "Topic",
+      "allKinds": "All kinds",
+      "allLanguages": "All languages",
+      "allTopics": "All topics",
+      "count": "{{count}} of {{total}}",
+      "none": "No questions match.",
+      "fromFile": "library file",
+      "testsSummary": "{{shown}} shown and {{hidden}} hidden tests",
+      "hasReference": "with reference solution",
+      "deleteConfirm": "Delete “{{title}}” from the library? Exams that use it keep their copy.",
+      "addFrom": "Add from library",
+      "add": "Add",
+      "added": "Added",
+      "saveTask": "Save to library",
+      "saved": "in library"
+    },
+    "edupage": {
+      "title": "Import from EduPage",
+      "help": "Log in with your EduPage account to create the school's classes here with all their students. The password is used only for this one login and is not stored. The server must be connected to the internet.",
+      "school": "School (EduPage address)",
+      "schoolPlaceholder": "myschool (myschool.edupage.org)",
+      "username": "EduPage user name",
+      "password": "EduPage password",
+      "load": "Load classes",
+      "found_one": "{{count}} class in {{school}}.edupage.org",
+      "found_other": "{{count}} classes in {{school}}.edupage.org",
+      "all": "Select all",
+      "none": "Select none",
+      "logout": "Done",
+      "students_one": "{{count}} student",
+      "students_other": "{{count}} students",
+      "exists": "already here: only missing students are added",
+      "mergeHelp": "Students get new login names and passwords, printed afterwards. Students already in a class (same name) are skipped, so importing again is safe.",
+      "import_one": "Import {{count}} class",
+      "import_other": "Import {{count}} classes",
+      "nothingNew": "All these students were already here; no new accounts were created."
     }
   },
   "flag": {
@@ -379,11 +487,14 @@
     "anticheat_network": "Extra network / internet",
     "anticheat_llm": "Local language model (AI)",
     "anticheat_capture": "Screen sharing / capture software",
-    "malformed_event": "Malformed event"
+    "malformed_event": "Malformed event",
+    "no_live_connection": "Uses the server without the app",
+    "code_mismatch": "Submitted code was not typed in the app"
   },
   "student": {
     "app": {
-      "title": "Exam"
+      "title": "Exam",
+      "only": "This screen works only in the installed exam app."
     },
     "language": "Language",
     "logout": "Log out",
@@ -426,8 +537,18 @@
       "submitIn_one": "Submit in {{count}} s",
       "submitIn_other": "Submit in {{count}} s",
       "running": "Running…",
-      "empty": "Program output and errors appear here. “Run” uses the input below, “Submit” tests your code.",
-      "emptySql": "The query result appears here. “Run” executes it on the task's database, “Submit” tests it."
+      "empty": "Run starts your program here: its output appears as it runs and you type its input. “Submit” tests your code.",
+      "emptySql": "The query result appears here. “Run” executes it on the task's database, “Submit” tests it.",
+      "clear": "Clear",
+      "exitCode": "exit code {{code}}",
+      "exited": "Program finished (exit code {{code}})",
+      "inputLine": "Program input",
+      "keysHelp": "Type the program's input and press Enter · Ctrl+D ends the input · Ctrl+C stops the program",
+      "outputLimit": "The program printed too much and was stopped.",
+      "starting": "Starting…",
+      "stop": "Stop",
+      "stopped": "Program stopped",
+      "testing": "Testing…"
     },
     "result": {
       "compile": "Compile error",
@@ -472,6 +593,7 @@
     "skipped": "not run"
   },
   "bounds": {
+    "decimalMark": ".",
     "title": "Input and its range",
     "help": "Each item is one line of input, in this order.",
     "int": "{{name}} – whole number, {{min}} ≤ {{name}} ≤ {{max}}",

@@ -48,7 +48,8 @@ export function App() {
       setScreen({ s: 'exam', data: { ...exam, drafts } });
       return true;
     } catch (e) {
-      if (e instanceof ApiError && e.key === 'error.exam.none_open') return false;
+      // no open exam yet, or the app's connection is not up yet: the waiting room tries again
+      if (e instanceof ApiError && (e.key === 'error.exam.none_open' || e.key === 'error.connection.required')) return false;
       throw e;
     }
   }, []);

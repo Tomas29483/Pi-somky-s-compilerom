@@ -2,11 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 
-// In Tauri all networking goes through Rust (pinned TLS). Running the UI in a plain browser
-// (npm run dev, http://localhost:5174) uses fetch/WebSocket through this proxy instead,
-// e.g. to the Pi via: ssh -L 8443:192.168.10.10:443 pisomkar@192.168.100.53
-const target = process.env.API_TARGET ?? 'https://127.0.0.1:8443';
-
+// The UI runs only inside the Tauri app (`npx tauri dev` uses this dev server); all
+// networking goes through Rust (pinned TLS), so there is no API proxy for a plain browser.
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -20,9 +17,5 @@ export default defineConfig({
   server: {
     port: 5174,
     strictPort: true,
-    proxy: {
-      '/api': { target, secure: false, changeOrigin: true },
-      '/ws': { target, secure: false, ws: true, changeOrigin: true },
-    },
   },
 });

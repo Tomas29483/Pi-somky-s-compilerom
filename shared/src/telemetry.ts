@@ -65,13 +65,28 @@ export function reconstructDrafts(
     if (e.taskId == null) continue;
     const d = e.data as { text?: unknown; c?: unknown } | null;
     if (e.type === 'snapshot' && typeof d?.text === 'string') docs.set(e.taskId, d.text);
-    else if (e.type === 'edit' && Array.isArray(d?.c)) {
-      const ok = (d.c as unknown[]).every((c) => Array.isArray(c) && c.length === 3 && Number.isInteger(c[0]) && Number.isInteger(c[1])
-        && (c[0] as number) >= 0 && (c[1] as number) >= 0 && typeof c[2] === 'string');
-      if (ok) docs.set(e.taskId, applyChanges(docs.get(e.taskId) ?? '', d.c as Change[]));
-    }
+    else if (e.type === 'edit' && validChanges(d?.c)) docs.set(e.taskId, applyChanges(docs.get(e.taskId) ?? '', d.c));
   }
   return docs;
+}
+
+function validChanges(c: unknown): c is Change[] {
+  return Array.isArray(c) && c.every((x) => Array.isArray(x) && x.length === 3 && Number.isInteger(x[0]) && Number.isInteger(x[1])
+    && (x[0] as number) >= 0 && (x[1] as number) >= 0 && typeof x[2] === 'string');
+}
+
+/**
+ * A task's text from its edits alone, ignoring snapshots: what was actually typed in the editor,
+ * starting from `start` (the starter code). In the app this always equals the snapshots; text
+ * that only ever arrived in a snapshot was not typed.
+ */
+export function typedText(start: string, events: Iterable<{ type: string; data: unknown }>): string {
+  let doc = start;
+  for (const e of events) {
+    const c = (e.data as { c?: unknown } | null)?.c;
+    if (e.type === 'edit' && validChanges(c)) doc = applyChanges(doc, c);
+  }
+  return doc;
 }
 
 /** Characters inserted by an edit (for burst detection / graphs). */
@@ -104,6 +119,34 @@ export const FLAG_TYPES = [
   'anticheat_llm',
   'anticheat_capture',
   'malformed_event',
+  'no_live_connection',
+  'code_mismatch',
 ] as const;
 
 export type FlagType = (typeof FLAG_TYPES)[number];
+
+/**
+ * Flag categories for the teacher's flags panel (one expandable group each, with a count).
+ * Every flag type is in exactly one; unknown types go to 'other'.
+ */
+export const FLAG_CATEGORIES = {
+  paste: ['paste_blocked', 'burst_insert'],
+  shortcuts: ['shortcut_blocked'],
+  window: ['left_window', 'window_sources_disagree'],
+  capture: ['anticheat_capture'],
+  ai: ['anticheat_llm'],
+  vm: ['anticheat_vm'],
+  network: ['anticheat_network'],
+  tampering: ['code_mismatch', 'document_diverged', 'sequence_gap', 'malformed_event', 'no_live_connection'],
+  connection: ['heartbeat_missing', 'heartbeat_resumed', 'session_replaced'],
+} as const satisfies Record<string, readonly FlagType[]>;
+
+export type FlagCategory = keyof typeof FLAG_CATEGORIES | 'other';
+
+const categoryOf = new Map<string, FlagCategory>(
+  Object.entries(FLAG_CATEGORIES).flatMap(([c, types]) => types.map((t) => [t, c as FlagCategory])),
+);
+
+export function flagCategory(type: string): FlagCategory {
+  return categoryOf.get(type) ?? 'other';
+}

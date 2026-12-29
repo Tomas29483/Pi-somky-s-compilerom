@@ -3,7 +3,13 @@ import { z } from 'zod';
 import { ApiError, deps, principal, requireRole } from '../app.ts';
 import type { PoolConnection } from 'mysql2/promise';
 import { generatePassword, hashPassword } from '../../auth/password.ts';
-import { BOUND_TYPES, MAX_BOUNDS, boundProblems } from '../../../../shared/src/bounds.ts';
+import { gzip } from 'node:zlib';
+import { promisify } from 'node:util';
+import { ExamBody, TaskBody, validateTasks } from '../schemas.ts';
+import { addQuestions, parseQuestions } from '../../library.ts';
+import { fetchEdupageClasses } from '../../edupage.ts';
+
+const gzipP = promisify(gzip);
 
 const Id = z.coerce.number().int().positive();
 
@@ -11,57 +17,24 @@ const ClassBody = z.object({ name: z.string().trim().min(1).max(128) });
 const StudentsBody = z.object({
   students: z.array(z.object({ displayName: z.string().trim().min(1).max(128), username: z.string().trim().min(1).max(64).optional() })).min(1).max(200),
 });
-
-const TestBody = z.object({
-  hidden: z.boolean().default(false),
-  hint: z.string().max(4000).nullable().default(null),
-  input: z.string().max(4_000_000).nullable().default(null),
-  expectedOutput: z.string().max(4_000_000).nullable().default(null),
-  compareMode: z.enum(['exact', 'trim', 'tokens']).default('trim'),
-  setupSql: z.string().max(1_000_000).nullable().default(null),
-  referenceSql: z.string().max(100_000).nullable().default(null),
-  checkSql: z.string().max(100_000).nullable().default(null),
-  ordered: z.boolean().default(false),
+/** Classes with student names, e.g. from EduPage: a class with the same name gets the missing students. */
+const ImportClassesBody = z.object({
+  classes: z.array(z.object({
+    name: z.string().trim().min(1).max(128),
+    students: z.array(z.string().trim().min(1).max(128)).max(200),
+  })).min(1).max(100),
 });
-
-const InputBoundBody = z.object({
-  name: z.string().max(40),
-  type: z.enum(BOUND_TYPES as [string, ...string[]]),
-  min: z.number(),
-  max: z.number(),
-  count: z.string().max(40).nullable().optional(),
-}).transform((b) => ({ ...b, name: b.name.trim(), count: b.type === 'list' ? (b.count ?? '').trim() : null }));
-
-const TaskBody = z.object({
-  kind: z.enum(['code', 'choice', 'fill']),
-  title: z.string().trim().min(1).max(255),
-  body: z.string().max(1_000_000),
-  points: z.number().min(0).max(1000).default(1),
-  language: z.enum(['python', 'php', 'csharp', 'sql']).nullable().default(null),
-  starterCode: z.string().max(200_000).nullable().default(null),
-  referenceSolution: z.string().max(200_000).nullable().default(null),
-  inputBounds: z.array(InputBoundBody).max(MAX_BOUNDS).nullable().default(null),
-  timeLimitMs: z.number().int().min(100).max(20_000).nullable().default(null),
-  memoryLimitKb: z.number().int().min(16 * 1024).max(1024 * 1024).nullable().default(null),
-  sqlTemplate: z.string().max(4_000_000).nullable().default(null),
-  choices: z.array(z.string()).max(26).nullable().default(null),
-  correct: z.array(z.union([z.number().int(), z.string()])).nullable().default(null),
-  tests: z.array(TestBody).max(200).default([]),
+const EdupageBody = z.object({
+  school: z.string().trim().min(1).max(200),
+  username: z.string().trim().min(1).max(200),
+  password: z.string().min(1).max(500),
 });
+const TelemetryQuery = z.object({ after: z.coerce.number().int().nonnegative().default(0) });
 
 const ReferenceBody = z.object({
   language: z.enum(['python', 'php', 'csharp']),
   code: z.string().min(1).max(200_000),
   inputs: z.array(z.string().max(4_000_000)).min(1).max(200),
-});
-
-const ExamBody = z.object({
-  classId: z.number().int().positive(),
-  title: z.string().trim().min(1).max(255),
-  editorTier: z.enum(['plain', 'highlight', 'autocomplete', 'docs']).default('highlight'),
-  showTestsPanel: z.boolean().default(false),
-  submitCooldownS: z.number().int().min(0).max(600).default(45),
-  tasks: z.array(TaskBody).max(100).default([]),
 });
 
 /** "Ján Novák" -> "jan.novak" */
@@ -75,13 +48,14 @@ export async function teacherRoutes(app: FastifyInstance) {
   const db = d.db;
   app.addHook('preHandler', requireRole('teacher'));
 
-  async function ownClass(teacherId: number, classId: number) {
-    const c = await db.one('SELECT id FROM classes WHERE id = ? AND teacher_id = ?', [classId, teacherId]);
+  /** Classes are shared by all teachers (AGENTS.md "Classes and accounts"); exams are each teacher's own. */
+  async function classExists(classId: number) {
+    const c = await db.one('SELECT id FROM classes WHERE id = ?', [classId]);
     if (!c) throw new ApiError(404, 'error.class.not_found');
   }
   async function ownExam(teacherId: number, examId: number) {
     const e = await db.one<{ id: number; status: string; class_id: number }>(
-      'SELECT e.id, e.status, e.class_id FROM exams e JOIN classes c ON c.id = e.class_id WHERE e.id = ? AND c.teacher_id = ?',
+      'SELECT id, status, class_id FROM exams WHERE id = ? AND teacher_id = ?',
       [examId, teacherId],
     );
     if (!e) throw new ApiError(404, 'error.exam.not_found');
@@ -89,21 +63,72 @@ export async function teacherRoutes(app: FastifyInstance) {
   }
 
   // ---- classes ---------------------------------------------------------------
-  app.get('/classes', async (req) =>
+  app.get('/classes', async () =>
     db.all(
-      `SELECT c.id, c.name, c.created_at AS createdAt, COUNT(s.id) AS studentCount
-         FROM classes c LEFT JOIN students s ON s.class_id = c.id
-        WHERE c.teacher_id = ? GROUP BY c.id ORDER BY c.name`, [principal(req).accountId]));
+      `SELECT c.id, c.name, c.created_at AS createdAt, t.display_name AS createdBy,
+              (SELECT COUNT(*) FROM students s WHERE s.class_id = c.id) AS studentCount
+         FROM classes c JOIN teachers t ON t.id = c.teacher_id ORDER BY c.name`));
 
   app.post('/classes', async (req) => {
     const b = ClassBody.parse(req.body);
+    if (await db.one('SELECT id FROM classes WHERE name = ?', [b.name])) throw new ApiError(409, 'error.class.exists', { name: b.name });
     const r = await db.exec('INSERT INTO classes (teacher_id, name) VALUES (?, ?)', [principal(req).accountId, b.name]);
     return { id: r.insertId };
   });
 
+  /** New accounts in a class: unique usernames from the names, passwords returned once for printing. */
+  async function createStudents(classId: number, students: { displayName: string; username?: string }[]) {
+    const created: { id: number; username: string; displayName: string; password: string; className?: string }[] = [];
+    for (const s of students) {
+      const base = s.username ? slug(s.username) : slug(s.displayName);
+      let username = base;
+      for (let n = 2; await db.one('SELECT id FROM students WHERE username = ?', [username]); n++) username = `${base}${n}`;
+      const password = generatePassword();
+      const r = await db.exec('INSERT INTO students (class_id, username, password_hash, display_name) VALUES (?, ?, ?, ?)',
+        [classId, username, await hashPassword(password), s.displayName]);
+      created.push({ id: r.insertId, username, displayName: s.displayName, password });
+    }
+    return created;
+  }
+
+  /**
+   * Create classes with their students in one go (EduPage import). A class whose name exists
+   * already gets only the students it does not have yet (same name), so importing twice is safe.
+   */
+  app.post('/classes/import', async (req) => {
+    const b = ImportClassesBody.parse(req.body);
+    const out: { classId: number; name: string; created: boolean; skipped: number; students: Awaited<ReturnType<typeof createStudents>> }[] = [];
+    for (const c of b.classes) {
+      const existing = await db.one<{ id: number }>('SELECT id FROM classes WHERE name = ?', [c.name]);
+      const classId = existing?.id ?? (await db.exec('INSERT INTO classes (teacher_id, name) VALUES (?, ?)', [principal(req).accountId, c.name])).insertId;
+      const have = new Set((await db.all<{ n: string }>('SELECT display_name AS n FROM students WHERE class_id = ?', [classId])).map((r) => r.n.toLowerCase()));
+      const names = [...new Set(c.students)].filter((n) => !have.has(n.toLowerCase()));
+      const students = (await createStudents(classId, names.map((displayName) => ({ displayName })))).map((s) => ({ ...s, className: c.name }));
+      out.push({ classId, name: c.name, created: !existing, skipped: c.students.length - names.length, students });
+    }
+    return { classes: out };
+  });
+
+  /**
+   * Classes and students of the teacher's school from EduPage, for the import above. The
+   * EduPage password is used for this one login only and is never stored or logged.
+   */
+  const edupageBusy = new Set<number>();
+  app.post('/edupage/classes', async (req) => {
+    const b = EdupageBody.parse(req.body);
+    const me = principal(req).accountId;
+    if (edupageBusy.has(me)) throw new ApiError(429, 'error.edupage.busy');
+    edupageBusy.add(me);
+    try {
+      return await fetchEdupageClasses(b.school, b.username, b.password);
+    } finally {
+      edupageBusy.delete(me);
+    }
+  });
+
   app.get('/classes/:id/students', async (req) => {
     const id = Id.parse((req.params as { id: string }).id);
-    await ownClass(principal(req).accountId, id);
+    await classExists(id);
     return db.all(
       `SELECT s.id, s.username, s.display_name AS displayName, s.disabled,
               (SELECT MAX(last_seen) FROM sessions x WHERE x.account_type='student' AND x.account_id=s.id AND x.revoked_at IS NULL) AS lastSeen
@@ -113,26 +138,16 @@ export async function teacherRoutes(app: FastifyInstance) {
   /** Create accounts; returns the plaintext passwords once, for printing. */
   app.post('/classes/:id/students', async (req) => {
     const id = Id.parse((req.params as { id: string }).id);
-    await ownClass(principal(req).accountId, id);
+    await classExists(id);
     const b = StudentsBody.parse(req.body);
-    const created: { id: number; username: string; displayName: string; password: string }[] = [];
-    for (const s of b.students) {
-      const base = s.username ? slug(s.username) : slug(s.displayName);
-      let username = base;
-      for (let n = 2; await db.one('SELECT id FROM students WHERE username = ?', [username]); n++) username = `${base}${n}`;
-      const password = generatePassword();
-      const r = await db.exec('INSERT INTO students (class_id, username, password_hash, display_name) VALUES (?, ?, ?, ?)',
-        [id, username, await hashPassword(password), s.displayName]);
-      created.push({ id: r.insertId, username, displayName: s.displayName, password });
-    }
-    return { students: created };
+    return { students: await createStudents(id, b.students) };
   });
 
   app.post('/students/:id/reset-password', async (req) => {
     const id = Id.parse((req.params as { id: string }).id);
     const s = await db.one<{ class_id: number }>('SELECT class_id FROM students WHERE id = ?', [id]);
     if (!s) throw new ApiError(404, 'error.student.not_found');
-    await ownClass(principal(req).accountId, s.class_id);
+    await classExists(s.class_id);
     const password = generatePassword();
     await db.exec('UPDATE students SET password_hash = ? WHERE id = ?', [await hashPassword(password), id]);
     await d.sessions.revokeAccount('student', id, 'password_reset');
@@ -144,7 +159,7 @@ export async function teacherRoutes(app: FastifyInstance) {
     const id = Id.parse((req.params as { id: string }).id);
     const s = await db.one<{ class_id: number }>('SELECT class_id FROM students WHERE id = ?', [id]);
     if (!s) throw new ApiError(404, 'error.student.not_found');
-    await ownClass(principal(req).accountId, s.class_id);
+    await classExists(s.class_id);
     await d.sessions.revokeAccount('student', id, 'teacher');
     return { ok: true };
   });
@@ -152,18 +167,10 @@ export async function teacherRoutes(app: FastifyInstance) {
   // ---- exams -----------------------------------------------------------------
   app.get('/exams', async (req) =>
     db.all(
-      `SELECT e.id, e.title, e.status, e.class_id AS classId, c.name AS className, e.opened_at AS openedAt, e.closed_at AS closedAt
-         FROM exams e JOIN classes c ON c.id = e.class_id WHERE c.teacher_id = ? ORDER BY e.created_at DESC`,
+      `SELECT e.id, e.title, e.status, e.class_id AS classId, c.name AS className, e.opened_at AS openedAt, e.closed_at AS closedAt,
+              e.created_at AS createdAt, (SELECT COUNT(*) FROM tasks t WHERE t.exam_id = e.id) AS taskCount
+         FROM exams e JOIN classes c ON c.id = e.class_id WHERE e.teacher_id = ? ORDER BY e.created_at DESC`,
       [principal(req).accountId]));
-
-  function validateTasks(tasks: z.infer<typeof TaskBody>[]) {
-    for (const t of tasks) {
-      if (t.kind === 'code' && !t.language) throw new ApiError(400, 'error.task.language_required', { title: t.title });
-      if (t.kind === 'choice' && !t.choices?.length) throw new ApiError(400, 'error.task.choices_required', { title: t.title });
-      if (t.language === 'sql' && t.tests.some((x) => !x.referenceSql)) throw new ApiError(400, 'error.task.reference_sql_required', { title: t.title });
-      if (t.inputBounds?.length && boundProblems(t.inputBounds as never).length) throw new ApiError(400, 'error.task.bounds_invalid', { title: t.title });
-    }
-  }
 
   async function insertTasks(c: PoolConnection, examId: number, tasks: z.infer<typeof TaskBody>[]) {
     for (const [i, t] of tasks.entries()) {
@@ -188,12 +195,12 @@ export async function teacherRoutes(app: FastifyInstance) {
   /** Create an exam with all its tasks and tests in one request (editor UI or JSON import). */
   app.post('/exams', async (req) => {
     const b = ExamBody.parse(req.body);
-    await ownClass(principal(req).accountId, b.classId);
+    await classExists(b.classId);
     validateTasks(b.tasks);
     const examId = await db.tx(async (c) => {
       const [er] = await c.query(
-        'INSERT INTO exams (class_id, title, editor_tier, show_tests_panel, submit_cooldown_s) VALUES (?, ?, ?, ?, ?)',
-        [b.classId, b.title, b.editorTier, b.showTestsPanel, b.submitCooldownS]);
+        'INSERT INTO exams (class_id, teacher_id, title, editor_tier, show_tests_panel, submit_cooldown_s) VALUES (?, ?, ?, ?, ?, ?)',
+        [b.classId, principal(req).accountId, b.title, b.editorTier, b.showTestsPanel, b.submitCooldownS]);
       const eid = (er as { insertId: number }).insertId;
       await insertTasks(c, eid, b.tasks);
       return eid;
@@ -207,7 +214,7 @@ export async function teacherRoutes(app: FastifyInstance) {
     const e = await ownExam(principal(req).accountId, id);
     if (e.status !== 'draft') throw new ApiError(409, 'error.exam.not_draft');
     const b = ExamBody.parse(req.body);
-    await ownClass(principal(req).accountId, b.classId);
+    await classExists(b.classId);
     validateTasks(b.tasks);
     await db.tx(async (c) => {
       await c.query('UPDATE exams SET class_id = ?, title = ?, editor_tier = ?, show_tests_panel = ?, submit_cooldown_s = ? WHERE id = ?',
@@ -225,8 +232,8 @@ export async function teacherRoutes(app: FastifyInstance) {
     const ex = await loadExam(id);
     const newId = await db.tx(async (c) => {
       const [er] = await c.query(
-        'INSERT INTO exams (class_id, title, editor_tier, show_tests_panel, submit_cooldown_s) VALUES (?, ?, ?, ?, ?)',
-        [ex.classId, ex.title, ex.editorTier, ex.showTestsPanel, ex.submitCooldownS]);
+        'INSERT INTO exams (class_id, teacher_id, title, editor_tier, show_tests_panel, submit_cooldown_s) VALUES (?, ?, ?, ?, ?, ?)',
+        [ex.classId, principal(req).accountId, ex.title, ex.editorTier, ex.showTestsPanel, ex.submitCooldownS]);
       const eid = (er as { insertId: number }).insertId;
       await insertTasks(c, eid, TaskBody.array().parse(ex.tasks));
       return eid;
@@ -430,14 +437,64 @@ export async function teacherRoutes(app: FastifyInstance) {
          FROM submissions s JOIN tasks t ON t.id = s.task_id WHERE t.exam_id = ? ORDER BY s.id`, [id]);
   });
 
-  /** Raw telemetry for the replay tool. */
-  app.get('/exams/:id/students/:sid/telemetry', async (req) => {
+  /**
+   * Telemetry for the replay tool, downloaded in one piece when the teacher opens a student:
+   * compact rows [id, seq, type, taskId, clientTs, payload], gzipped (a whole exam of edits is
+   * several MB of JSON otherwise). `after` = the last id the browser has: while the exam runs
+   * the replay fetches only what is new instead of everything again.
+   */
+  app.get('/exams/:id/students/:sid/telemetry', async (req, reply) => {
     const p = req.params as { id: string; sid: string };
     const id = Id.parse(p.id);
     const sid = Id.parse(p.sid);
-    await ownExam(principal(req).accountId, id);
-    return db.all(
-      `SELECT session_id AS sessionId, seq, type, task_id AS taskId, client_ts AS clientTs, server_ts AS serverTs, payload
-         FROM telemetry_events WHERE exam_id = ? AND student_id = ? ORDER BY client_ts, seq`, [id, sid]);
+    const { after } = TelemetryQuery.parse(req.query);
+    const e = await ownExam(principal(req).accountId, id);
+    const rows = await db.all<{ id: number; seq: number; type: string; taskId: number | null; clientTs: number; payload: string }>(
+      `SELECT id, seq, type, task_id AS taskId, client_ts AS clientTs, CAST(payload AS CHAR) AS payload
+         FROM telemetry_events WHERE exam_id = ? AND student_id = ? AND id > ? ORDER BY id`, [id, sid, after]);
+    let last = after;
+    const parts: string[] = [];
+    for (const r of rows) {
+      last = Math.max(last, Number(r.id));
+      parts.push(`[${r.id},${r.seq},${JSON.stringify(r.type)},${r.taskId ?? 'null'},${Number(r.clientTs)},${r.payload || 'null'}]`);
+    }
+    const json = `{"last":${last},"complete":${e.status === 'closed'},"events":[${parts.join(',')}]}`;
+    reply.header('content-type', 'application/json; charset=utf-8').header('vary', 'accept-encoding');
+    if (json.length > 2048 && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
+      return reply.header('content-encoding', 'gzip').send(await gzipP(json, { level: 6 }));
+    }
+    return reply.send(json);
+  });
+
+  // ---- question library (shared by all teachers) ----------------------------------
+  app.get('/library', async (req) => {
+    const me = principal(req).accountId;
+    const rows = await db.all<Record<string, any>>(
+      `SELECT q.id, q.source, q.kind, q.language, q.title, q.topic, q.tags, q.task, q.created_by AS createdById,
+              t.display_name AS createdBy, q.created_at AS createdAt
+         FROM library_questions q LEFT JOIN teachers t ON t.id = q.created_by ORDER BY q.topic IS NULL, q.topic, q.title`);
+    return rows.map((r) => ({ ...r, tags: r.tags ?? [], mine: r.source === null && r.createdById === me }));
+  });
+
+  /** Save one task (from the exam editor) to the library. */
+  app.post('/library', async (req) => {
+    const qs = parseQuestions(req.body);
+    return { ids: await addQuestions(db, qs, principal(req).accountId) };
+  });
+
+  /** Import a library file (question-library/AGENTS.md format). */
+  app.post('/library/import', async (req) => {
+    const qs = parseQuestions(req.body);
+    return { ids: await addQuestions(db, qs, principal(req).accountId) };
+  });
+
+  /** Teachers delete their own questions; the repository's files are changed in the repository. */
+  app.delete('/library/:id', async (req) => {
+    const id = Id.parse((req.params as { id: string }).id);
+    const q = await db.one<{ created_by: number | null; source: string | null }>('SELECT created_by, source FROM library_questions WHERE id = ?', [id]);
+    if (!q) throw new ApiError(404, 'error.library.not_found');
+    if (q.source !== null || q.created_by !== principal(req).accountId) throw new ApiError(403, 'error.library.not_own');
+    await db.exec('DELETE FROM library_questions WHERE id = ?', [id]);
+    return { ok: true };
   });
 }

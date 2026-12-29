@@ -29,6 +29,19 @@ export function flush() {
   void sendTelemetry(b);
 }
 
+/**
+ * Sends everything recorded so far and returns the seq of the last event. Run, submit and
+ * finish send it with the code: the server waits until telemetry up to it is stored and accepts
+ * only code that the telemetry holds.
+ */
+export function syncPoint(): Promise<number> {
+  if (timer) clearTimeout(timer);
+  timer = null;
+  const b = buffer;
+  buffer = [];
+  return sendTelemetry(b);
+}
+
 // ---- current task and snapshots -------------------------------------------------------------
 
 let currentTask: number | null = null;

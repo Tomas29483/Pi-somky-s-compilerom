@@ -1,0 +1,87 @@
+{
+  "format": "pisomky-questions",
+  "version": 1,
+  "questions": [
+    {
+      "topic": "SELECT a WHERE",
+      "tags": [
+        "select",
+        "where",
+        "order by"
+      ],
+      "kind": "code",
+      "title": "Žiaci triedy 3.A",
+      "body": "Tabuľka ziaci(id, meno, trieda, rok_narodenia).\nVypíš mená žiakov triedy 3.A zoradené podľa abecedy (jeden stĺpec meno).",
+      "points": 3,
+      "language": "sql",
+      "starterCode": null,
+      "referenceSolution": null,
+      "inputBounds": null,
+      "timeLimitMs": null,
+      "memoryLimitKb": null,
+      "sqlTemplate": "CREATE TABLE ziaci (\n  id INT PRIMARY KEY,\n  meno VARCHAR(50) NOT NULL,\n  trieda VARCHAR(5) NOT NULL,\n  rok_narodenia INT NOT NULL\n);\nINSERT INTO ziaci VALUES\n  (1, 'Eva', '3.A', 2009), (2, 'Adam', '3.B', 2008), (3, 'Boris', '3.A', 2009),\n  (4, 'Cyril', '4.A', 2007), (5, 'Dana', '3.B', 2009);\n",
+      "tests": [
+        {
+          "hidden": false,
+          "referenceSql": "SELECT meno FROM ziaci WHERE trieda = '3.A' ORDER BY meno;",
+          "setupSql": null,
+          "checkSql": null,
+          "ordered": true,
+          "hint": "Nezabudni na ORDER BY."
+        },
+        {
+          "hidden": true,
+          "referenceSql": "SELECT meno FROM ziaci WHERE trieda = '3.A' ORDER BY meno;",
+          "setupSql": "INSERT INTO ziaci VALUES (6, 'Andrea', '3.A', 2009), (7, 'Zuzana', '3.A', 2008);",
+          "checkSql": null,
+          "ordered": true,
+          "hint": null
+        },
+        {
+          "hidden": true,
+          "referenceSql": "SELECT meno FROM ziaci WHERE trieda = '3.A' ORDER BY meno;",
+          "setupSql": "DELETE FROM ziaci WHERE trieda = '3.A';",
+          "checkSql": null,
+          "ordered": true,
+          "hint": null
+        }
+      ]
+    },
+    {
+      "topic": "GROUP BY",
+      "tags": [
+        "group by",
+        "count"
+      ],
+      "kind": "code",
+      "title": "Počet žiakov v triedach",
+      "body": "Tabuľka ziaci(id, meno, trieda, rok_narodenia).\nPre každú triedu vypíš jej názov a počet žiakov (stĺpce trieda, pocet), zoradené podľa triedy.",
+      "points": 4,
+      "language": "sql",
+      "starterCode": null,
+      "referenceSolution": null,
+      "inputBounds": null,
+      "timeLimitMs": null,
+      "memoryLimitKb": null,
+      "sqlTemplate": "CREATE TABLE ziaci (\n  id INT PRIMARY KEY,\n  meno VARCHAR(50) NOT NULL,\n  trieda VARCHAR(5) NOT NULL,\n  rok_narodenia INT NOT NULL\n);\nINSERT INTO ziaci VALUES\n  (1, 'Eva', '3.A', 2009), (2, 'Adam', '3.B', 2008), (3, 'Boris', '3.A', 2009),\n  (4, 'Cyril', '4.A', 2007), (5, 'Dana', '3.B', 2009);\n",
+      "tests": [
+        {
+          "hidden": false,
+          "referenceSql": "SELECT trieda, COUNT(*) AS pocet FROM ziaci GROUP BY trieda ORDER BY trieda;",
+          "setupSql": null,
+          "checkSql": null,
+          "ordered": true,
+          "hint": "Použi GROUP BY a COUNT(*)."
+        },
+        {
+          "hidden": true,
+          "referenceSql": "SELECT trieda, COUNT(*) AS pocet FROM ziaci GROUP BY trieda ORDER BY trieda;",
+          "setupSql": "INSERT INTO ziaci VALUES (6, 'Filip', '1.C', 2011), (7, 'Gabika', '4.A', 2007);",
+          "checkSql": null,
+          "ordered": true,
+          "hint": null
+        }
+      ]
+    }
+  ]
+}

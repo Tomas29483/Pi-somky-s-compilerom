@@ -141,6 +141,21 @@ pre.out.bad { color: #ff8f85; }
 .console .stdin { margin: 0 0 0.6rem; }
 .console-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .output .table-wrap { background: #fff; color: var(--text); border-radius: 4px; padding: 0.3rem; }
+.console .pane-head { display: flex; align-items: center; gap: 0.5rem; }
+.console .pane-head .link { background: none; border: none; color: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+/* the console as a terminal: output streams in, input is typed on the last line */
+.terminal { cursor: text; }
+.term-run { margin-bottom: 0.8rem; }
+.term-cmd { color: #63d68c; margin-bottom: 0.15rem; }
+pre.term { background: none; color: inherit; padding: 0; margin: 0; white-space: pre-wrap; word-break: break-word; font: inherit; }
+.term .seg-e { color: #ff8f85; }
+.term .seg-i { color: #8ab4ff; }
+.term-input {
+  display: inline-block; width: 40ch; max-width: 100%; min-width: 4ch; background: transparent; border: none; outline: none;
+  color: #8ab4ff; font: inherit; padding: 0; margin: 0; caret-color: #e6e6e6; box-shadow: none;
+}
+.term-exit { margin-top: 0.3rem; }
+.term-help { margin-top: 0.4rem; }
 
 .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 41, 0.55); display: grid; place-items: center; z-index: 100; }
 .modal { background: var(--surface); border-radius: var(--radius); padding: 1.4rem 1.6rem; width: min(32rem, 92vw); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); }

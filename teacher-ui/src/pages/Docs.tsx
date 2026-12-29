@@ -85,9 +85,9 @@ function sk(): Section[] {
       id: 'overview', title: 'Ako to funguje',
       body: <>
         <p>Žiaci píšu písomku v aplikácii <strong>Písomky</strong> na Windows notebookoch pripojených na Wi-Fi písomky. Kód sa spúšťa na serveri (Raspberry Pi) v izolovanom sandboxe, takže na notebookoch nemusí byť nainštalovaný žiadny kompilátor.</p>
-        <p>Toto rozhranie pre učiteľa funguje len z bežnej siete s internetom (Wi-Fi, na ktorej je server), napr. <code>https://192.168.100.53</code> – z Wi-Fi písomky sa naň nedá dostať, žiaci ho teda neuvidia. Písomky sa dajú pripravovať aj vtedy, keď je router písomky vypnutý.</p>
+        <p>Toto rozhranie pre učiteľa funguje z bežnej siete s internetom (Wi-Fi, na ktorej je server), napr. <code>https://192.168.100.53</code>, aj z Wi-Fi písomky na adrese <code>https://192.168.10.10:8443</code>. Na prihlasovaciu stránku sa tak dostanú aj žiaci, preto používajte silné heslo. Písomky sa dajú pripravovať aj vtedy, keď je router písomky vypnutý.</p>
         <ol>
-          <li><strong>Triedy</strong> – vytvor triedu a pridaj žiakov. Heslá sa zobrazia iba raz, vytlač si ich.</li>
+          <li><strong>Triedy</strong> – vytvor triedu a pridaj žiakov (ručne alebo importom z EduPage). Triedy sú spoločné pre všetkých učiteľov. Heslá sa zobrazia iba raz, vytlač si ich.</li>
           <li><strong>Písomky → Nová písomka</strong> – zadaj úlohy, testy a vzorové riešenia.</li>
           <li><strong>Otvoriť</strong> – žiaci sa prihlásia a písomka sa im hneď zobrazí. Otvorená písomka sa už nedá upravovať (dá sa skopírovať).</li>
           <li><strong>Priebeh</strong> – vidíš, kto je pripojený, ako mu idú úlohy a podozrivé udalosti.</li>
@@ -112,8 +112,8 @@ function sk(): Section[] {
       body: <>
         <p>Program dostane <strong>vstup testu na štandardný vstup</strong> a jeho štandardný výstup sa porovná s očakávaným výstupom. Chybový výstup (stderr) sa neporovnáva.</p>
         <ul>
-          <li><strong>Viditeľné testy</strong> sa spúšťajú pri každom odovzdaní počas písomky. Vstupy a výstupy žiak nikdy nevidí, iba výsledok (a jednotlivé testy, ak zapneš „Žiaci vidia panel testov“).</li>
-          <li><strong>Skryté testy</strong> sa spustia iba pri záverečnom hodnotení (po ukončení písomky alebo keď ju žiak sám ukončí).</li>
+          <li>Testy úlohy sú v editore v dvoch častiach. <strong>Zobrazené testy</strong> sa spúšťajú pri každom odovzdaní počas písomky. Vstupy a výstupy žiak nikdy nevidí, iba výsledok (a jednotlivé testy, ak zapneš „Žiaci vidia panel testov“).</li>
+          <li><strong>Skryté testy</strong> sa spustia iba pri záverečnom hodnotení (po ukončení písomky alebo keď ju žiak sám ukončí). Test presunieš do druhej časti tlačidlom pri ňom.</li>
           <li><strong>Nápoveda</strong> sa žiakovi ukáže, keď daný test neprejde.</li>
         </ul>
         <h3>Porovnanie výstupu</h3>
@@ -221,7 +221,7 @@ function sk(): Section[] {
       body: <>
         <ul>
           <li>V tabuľke priebehu je pri každej úlohe najlepší počet prejdených testov; ✓ pri odpovedi, … ak žiak zatiaľ iba spúšťal.</li>
-          <li><strong>Udalosti</strong> (prilepenie zvonka, pokus o Alt+Tab, okno mimo popredia, iný program na ploche, …) sú iba upozornenia na to, čo stojí za pozretie v zázname – nie dôkaz podvádzania.</li>
+          <li><strong>Upozornenia</strong> (prilepenie zvonka, pokus o Alt+Tab, okno mimo popredia, iný program na ploche, …) sú iba upozornenia na to, čo stojí za pozretie v zázname – nie dôkaz podvádzania. Vpravo sú zoradené podľa kategórií (vkladanie, skratky, opustenie okna, zdieľanie obrazovky, lokálna AI, …); každú kategóriu rozbalíš kliknutím, číslo udáva počet upozornení. Kliknutím na počet pri žiakovi uvidíš len jeho.</li>
           <li>Ak sa žiak potrebuje prihlásiť na inom notebooku, stačí sa prihlásiť; staré prihlásenie sa ukončí (a zaznamená sa).</li>
         </ul>
       </>,
@@ -231,8 +231,10 @@ function sk(): Section[] {
       body: <>
         <ul>
           <li>Aplikácia beží na vlastnej ploche cez celú obrazovku. Klávesové skratky na prepínanie okien (Win, Alt+Tab, …) sú zablokované a zaznamenané.</li>
-          <li>Hore je zadanie, vpravo hore šípky medzi úlohami (← 2/5 →). Pod editorom sú testy, vpravo konzola: výstup, pod ním vstup programu a tlačidlá Spustiť a Odovzdať.</li>
+          <li>Hore je zadanie, vpravo hore šípky medzi úlohami (← 2/5 →). Pod editorom sú testy, vpravo konzola s tlačidlami Spustiť a Odovzdať.</li>
+          <li><strong>Konzola je terminál</strong>: „Spustiť“ spustí program na serveri a jeho výstup sa zobrazuje priebežne. Keď program čaká na vstup (<code>input()</code>, <code>Console.ReadLine()</code>, <code>fgets(STDIN)</code>), žiak ho napíše do posledného riadku a stlačí Enter. Ctrl+D ukončí vstup, Ctrl+C alebo „Zastaviť“ program zastaví. Program môže na vstup čakať najviac 5 minút. Čo žiak do programu napísal, uvidíš v zázname pri danom spustení. Pri SQL úlohách konzola ukazuje tabuľky výsledku ako doteraz.</li>
           <li><strong>Ukončiť písomku</strong>: žiak môže písomku kedykoľvek ukončiť. Po upozornení sa ohodnotí kód, ktorý má práve v editoroch, aplikácia sa zavrie a znova sa prihlásiť nemôže. Ak to urobil omylom, v priebehu písomky klikni pri jeho mene na „Povoliť znova“.</li>
+          <li><strong>Iba cez aplikáciu</strong>: server písomku nedá nikomu bez spojenia aplikácie (prehliadač, vlastný skript ani program ju nedostanú) a kód prijme iba taký, aký aplikácia zaznamenala pri písaní. Ak sa niekto pokúsi použiť server bez aplikácie, alebo odovzdá kód, ktorý v aplikácii nenapísal, zobrazí sa to ako udalosť.</li>
           <li><strong>Aktualizácie</strong>: novú verziu aplikácie stačí nahrať na server. Aplikácia si ju pri spustení stiahne a nainštaluje sama, ešte na prihlasovacej obrazovke (nikdy nie počas písomky). Verzia je napísaná pod tlačidlom Prihlásiť sa. Aplikácia prijme len verziu podpísanú kľúčom vývojára, nie hocijaký program zo siete.</li>
         </ul>
       </>,
@@ -242,6 +244,21 @@ function sk(): Section[] {
       body: <>
         <p>Záznam prehrá celú písomku žiaka na jednej časovej osi. Pás nad grafom ukazuje, ktorú úlohu mal žiak práve otvorenú (farba a číslo úlohy), čiary dĺžku kódu každej úlohy. Ďalej sú vyznačené prilepenia, čas mimo okna, spustenia/odovzdania a udalosti.</p>
         <p>Časový úsek grafu je predvolene celá písomka daného žiaka (od prvej po poslednú aktivitu). Zmeníš ho poľami „od/do“, tlačidlom „Celá písomka“ alebo ťahaním myšou cez graf. Kliknutie do grafu skočí v zázname na daný čas.</p>
+        <p>Záznam sa stiahne celý naraz pri otvorení žiaka a prehráva sa v prehliadači; počas prebiehajúcej písomky sa doťahuje len to, čo pribudlo. Rýchlosť ide až po 1024×, a „Preskakovať pauzy“ (zapnuté) preskočí čas, keď žiak nepísal.</p>
+      </>,
+    },
+    {
+      id: 'library', title: 'Knižnica otázok',
+      body: <>
+        <p><strong>Knižnica otázok</strong> je spoločná pre všetkých učiteľov. V editore písomky tlačidlom <strong>Pridať z knižnice</strong> vyberieš otázky (dajú sa filtrovať podľa typu, jazyka a témy) a pridajú sa do písomky ako kópia, ktorú môžeš upraviť. Tlačidlom <strong>Uložiť do knižnice</strong> pri úlohe ju sprístupníš ostatným.</p>
+        <p>Otázky sa dajú importovať zo súboru JSON (stránka Knižnica otázok). Súbory v priečinku <code>question-library/</code> v repozitári sa načítajú pri každom štarte servera; ich formát a pravidlá pre generovanie otázok (aj pomocou AI) sú v <code>question-library/AGENTS.md</code>.</p>
+      </>,
+    },
+    {
+      id: 'edupage', title: 'Import žiakov z EduPage',
+      body: <>
+        <p>V časti <strong>Triedy → Import z EduPage</strong> zadaj adresu školy (napr. <code>mojaskola</code> pre mojaskola.edupage.org), svoje meno a heslo na EduPage a klikni na „Načítať triedy“. Vyber triedy a importuj ich: vytvoria sa so všetkými žiakmi a dostaneš prihlasovacie lístky na vytlačenie.</p>
+        <p>Heslo na EduPage sa použije iba na toto jedno prihlásenie a server ho neukladá. Server musí byť pripojený na internet. Ak trieda s rovnakým názvom už existuje, pridajú sa do nej len chýbajúci žiaci. Účty s dvojstupňovým overením import nepodporuje.</p>
       </>,
     },
     {
@@ -261,9 +278,9 @@ function en(): Section[] {
       id: 'overview', title: 'How it works',
       body: <>
         <p>Students take the exam in the <strong>Písomky</strong> app on Windows laptops connected to the exam Wi-Fi. Code runs on the server (Raspberry Pi) in an isolated sandbox, so the laptops need no compilers.</p>
-        <p>This teacher interface works only from the ordinary network with internet (the Wi-Fi the server is on), e.g. <code>https://192.168.100.53</code> – it cannot be reached from the exam Wi-Fi, so students never see it. Exams can be prepared even while the exam router is off.</p>
+        <p>This teacher interface works from the ordinary network with internet (the Wi-Fi the server is on), e.g. <code>https://192.168.100.53</code>, and from the exam Wi-Fi at <code>https://192.168.10.10:8443</code>. Students can therefore reach the login page too, so use a strong password. Exams can be prepared even while the exam router is off.</p>
         <ol>
-          <li><strong>Classes</strong> – create a class and add students. Passwords are shown once; print them.</li>
+          <li><strong>Classes</strong> – create a class and add students (by hand or imported from EduPage). Classes are shared by all teachers. Passwords are shown once; print them.</li>
           <li><strong>Exams → New exam</strong> – enter the tasks, tests and reference solutions.</li>
           <li><strong>Open</strong> – students log in and see the exam right away. An open exam cannot be edited (it can be copied).</li>
           <li><strong>Live view</strong> – who is connected, how they are doing and suspicious events.</li>
@@ -288,8 +305,8 @@ function en(): Section[] {
       body: <>
         <p>The program gets the <strong>test input on standard input</strong> and its standard output is compared with the expected output. The error output (stderr) is not compared.</p>
         <ul>
-          <li><strong>Visible tests</strong> run on every submission during the exam. Students never see inputs or outputs, only the result (and each test, if "Students see the tests panel" is on).</li>
-          <li><strong>Hidden tests</strong> run only in the final grading (when the exam ends or the student ends it).</li>
+          <li>A task's tests are in two parts in the editor. <strong>Shown tests</strong> run on every submission during the exam. Students never see inputs or outputs, only the result (and each test, if "Students see the tests panel" is on).</li>
+          <li><strong>Hidden tests</strong> run only in the final grading (when the exam ends or the student ends it). Move a test to the other part with the button next to it.</li>
           <li>The <strong>hint</strong> is shown to the student when that test fails.</li>
         </ul>
         <h3>Output comparison</h3>
@@ -397,7 +414,7 @@ function en(): Section[] {
       body: <>
         <ul>
           <li>The live table shows the best number of passed tests per task; ✓ for an answer, … if the student has only run code so far.</li>
-          <li><strong>Flags</strong> (outside paste, Alt+Tab attempt, window not in front, another program on the desktop, …) only point to what is worth checking in the replay – they are not proof of cheating.</li>
+          <li><strong>Flags</strong> (outside paste, Alt+Tab attempt, window not in front, another program on the desktop, …) only point to what is worth checking in the replay – they are not proof of cheating. On the right they are grouped by category (pasting, shortcuts, leaving the window, screen sharing, local AI, …); click a category to expand it, the number is how many flags it has. Click a student's count to see only theirs.</li>
           <li>If a student needs another laptop, they just log in there; the old session ends (and is recorded).</li>
         </ul>
       </>,
@@ -407,8 +424,10 @@ function en(): Section[] {
       body: <>
         <ul>
           <li>The app runs fullscreen on its own desktop. Window-switching shortcuts (Win, Alt+Tab, …) are blocked and recorded.</li>
-          <li>The assignment is at the top, with arrows between questions in the top right (← 2/5 →). Tests are under the editor; on the right is the console: output, below it the program input and the Run and Submit buttons.</li>
+          <li>The assignment is at the top, with arrows between questions in the top right (← 2/5 →). Tests are under the editor; on the right is the console with the Run and Submit buttons.</li>
+          <li><strong>The console is a terminal</strong>: "Run" starts the program on the server and its output appears as it runs. When the program waits for input (<code>input()</code>, <code>Console.ReadLine()</code>, <code>fgets(STDIN)</code>), the student types it on the last line and presses Enter. Ctrl+D ends the input, Ctrl+C or "Stop" stops the program. A program may wait for input for up to 5 minutes. What the student typed into the program is shown with that run in the replay. For SQL tasks the console shows result tables as before.</li>
           <li><strong>End exam</strong>: a student can end the exam at any time. After a warning, the code in their editors is graded, the app closes and they cannot log in again. If it was a mistake, click "Let back in" next to their name in the live view.</li>
+          <li><strong>Only through the app</strong>: the server gives the exam to no one without the app's connection (a browser, a script or another program get nothing) and accepts only code the app recorded being typed. Trying to use the server without the app, or submitting code that was not typed in the app, shows up as a flag.</li>
           <li><strong>Updates</strong>: a new version only has to be put on the server. The app downloads and installs it by itself when it starts, still on the login screen (never during an exam). The version is shown under the Log in button. The app accepts only a version signed with the developer's key, not just any program from the network.</li>
         </ul>
       </>,
@@ -418,6 +437,21 @@ function en(): Section[] {
       body: <>
         <p>The replay plays the student's whole exam on one timeline. The strip above the graph shows which question the student had open (colour and question number), the lines show each question's code length. Pastes, time out of the window, runs/submissions and flags are marked too.</p>
         <p>The graph's time range defaults to that student's test (first to last activity). Change it with the "from/to" fields, the "Whole exam" button or by dragging across the graph. Clicking the graph jumps the replay to that time.</p>
+        <p>The recording is downloaded in one piece when you open the student and played in the browser; while the exam runs, only what is new is fetched. Speed goes up to 1024×, and "Skip pauses" (on by default) jumps over the time the student was not writing.</p>
+      </>,
+    },
+    {
+      id: 'library', title: 'Question library',
+      body: <>
+        <p>The <strong>question library</strong> is shared by all teachers. In the exam editor, <strong>Add from library</strong> lets you pick questions (filter by kind, language and topic); they are added to the exam as a copy you can edit. <strong>Save to library</strong> on a task makes it available to the others.</p>
+        <p>Questions can be imported from a JSON file (Question library page). Files in the repository's <code>question-library/</code> folder are loaded at every server start; their format and the rules for generating questions (also with AI) are in <code>question-library/AGENTS.md</code>.</p>
+      </>,
+    },
+    {
+      id: 'edupage', title: 'Importing students from EduPage',
+      body: <>
+        <p>In <strong>Classes → Import from EduPage</strong>, enter the school's address (e.g. <code>myschool</code> for myschool.edupage.org), your EduPage user name and password, and click "Load classes". Pick classes and import them: they are created with all their students, and you get login slips to print.</p>
+        <p>The EduPage password is used for this one login only; the server does not store it. The server must be connected to the internet. If a class with the same name exists, only the students it is missing are added. Accounts with two-step verification are not supported.</p>
       </>,
     },
     {

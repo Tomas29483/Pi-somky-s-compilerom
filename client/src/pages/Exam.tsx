@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError, api, quit, setExamMode, subscribe, type JobMessage } from '../bridge.ts';
-import { setCurrentTask, startRecording, stopRecording, flush, viewTask } from '../recorder.ts';
+import { ApiError, api, quit, setExamMode, subscribe, type JobMessage, type TermMessage } from '../bridge.ts';
+import { setCurrentTask, snapshot, startRecording, stopRecording, flush, syncPoint, viewTask } from '../recorder.ts';
 import { CodeEditor, initModels, taskText } from '../components/CodeEditor.tsx';
-import { Console, ResultView, TestsPanel, type TaskRunState } from '../components/Console.tsx';
+import { Console, ResultView, TestsPanel, sessionRunning, type Seg, type TaskRunState, type TermSession } from '../components/Console.tsx';
 import { FinishDialog } from '../components/FinishDialog.tsx';
 import { Bounds } from '../components/Bounds.tsx';
 import type { InputBound } from '../../../shared/src/bounds.ts';
@@ -53,7 +53,13 @@ export function Exam({ data, studentName, online, onEnded }: { data: ExamData; s
   const [runs, setRuns] = useState<Record<number, TaskRunState>>({});
   const [answers, setAnswers] = useState<Record<number, number[] | string>>(
     () => Object.fromEntries(data.answers.map((a) => [a.taskId, a.answer])));
-  const pending = useRef(new Map<number, { taskId: number; mode: 'run' | 'grade' }>()); // by submissionId
+  const pending = useRef(new Map<number, { taskId: number; mode: 'run' | 'grade'; interactive?: boolean }>()); // by submissionId
+  // the console's history per code task (Python, PHP, C#): runs of the program and submissions
+  const [terms, setTerms] = useState<Record<number, TermSession[]>>({});
+  /** output that came before the run's id (should not happen, but the socket and REST are separate) */
+  const earlyOut = useRef(new Map<number, Seg[]>());
+  /** id of the task's running program, once the server accepted it */
+  const runIds = useRef(new Map<number, Promise<number | null>>());
 
   // set up editor models, recording and the lockdown once
   useMemo(() => {
@@ -85,16 +91,32 @@ export function Exam({ data, studentName, online, onEnded }: { data: ExamData; s
   }, [current, tasks]);
 
   const [finishing, setFinishing] = useState(false);
+
+  /**
+   * Sends a request that carries code, with the position of the telemetry that holds it. If the
+   * server's copy of the text drifted from the editor (it answers out_of_sync), a snapshot of
+   * the editor is recorded and the request is sent once more.
+   */
+  async function withCode<T>(resync: () => void, send: (seq: number) => Promise<T>): Promise<T> {
+    try {
+      return await send(await syncPoint());
+    } catch (e) {
+      if (!(e instanceof ApiError && e.key === 'error.code.out_of_sync')) throw e;
+      resync();
+      return send(await syncPoint());
+    }
+  }
   /** End the exam for this student: grade what is in the editors, then close the app. */
   const finish = async () => {
     const code: Record<string, string> = {};
     for (const x of tasks) if (x.kind === 'code') code[x.id] = taskText(x.id) ?? '';
-    flush();
-    await api('POST', '/student/finish', { code });
+    await withCode(() => {
+      for (const x of tasks) if (x.kind === 'code') snapshot(x.id, true);
+    }, async (seq) => api('POST', '/student/finish', { code, seq }));
     stopRecording();
     await setExamMode(false, []);
     await quit();
-    onEnded(); // outside the desktop client (browser dev mode) quit may do nothing
+    onEnded();
   };
 
   // results pushed over the websocket
@@ -102,16 +124,21 @@ export function Exam({ data, studentName, online, onEnded }: { data: ExamData; s
     let un: (() => void) | undefined;
     void subscribe({
       job: (m: JobMessage) => {
-        const taskId = pending.current.get(m.submissionId)?.taskId ?? m.taskId;
+        const p = pending.current.get(m.submissionId);
         pending.current.delete(m.submissionId);
-        setRuns((r) => ({
-          ...r,
-          [taskId]: {
-            ...r[taskId],
-            busy: false,
-            ...(m.mode === 'grade' ? { grade: m.result, output: m.result } : { output: m.result }),
-          },
-        }));
+        applyResult(m.submissionId, p?.taskId ?? m.taskId, m.mode, m.result, p?.interactive ?? !!m.result?.interactive);
+      },
+      term: (m: TermMessage) => {
+        const seg: Seg = { k: m.s === 'e' ? 'e' : 'o', t: m.d };
+        let found = false;
+        setTerms((all) => {
+          const list = all[m.taskId];
+          const i = list?.findIndex((x) => x.id === m.submissionId) ?? -1;
+          if (i < 0 || !list) return all;
+          found = true;
+          return { ...all, [m.taskId]: list.map((x, j) => (j === i ? { ...x, segs: appendSeg(x.segs, seg) } : x)) };
+        });
+        if (!found) earlyOut.current.set(m.submissionId, [...(earlyOut.current.get(m.submissionId) ?? []), seg]);
       },
     }).then((f) => { un = f; });
     return () => un?.();
@@ -120,12 +147,13 @@ export function Exam({ data, studentName, online, onEnded }: { data: ExamData; s
   // fallback when a pushed result went missing (e.g. reconnect while it finished)
   useEffect(() => {
     const timer = setInterval(async () => {
-      for (const [sid, { taskId, mode }] of pending.current) {
+      for (const [sid, { taskId, mode }] of [...pending.current]) {
         try {
           const s = await api<{ status: string; result: any }>('GET', `/student/submissions/${sid}`);
           if (s.status === 'done' || s.status === 'error') {
+            const p = pending.current.get(sid);
             pending.current.delete(sid);
-            setRuns((r) => ({ ...r, [taskId]: { ...r[taskId], busy: false, output: s.result, ...(mode === 'grade' ? { grade: s.result } : {}) } }));
+            applyResult(sid, taskId, mode, s.result, !!p?.interactive);
           }
         } catch { /* try again later */ }
       }
@@ -150,14 +178,79 @@ export function Exam({ data, studentName, online, onEnded }: { data: ExamData; s
 
   const task = tasks.find((x) => x.id === current);
 
+  /** A finished run or submission: to the console's history (code tasks) and the tests strip. */
+  function applyResult(submissionId: number, taskId: number, mode: 'run' | 'grade', result: any, interactive: boolean) {
+    const task = tasks.find((x) => x.id === taskId);
+    const terminal = task?.kind === 'code' && task.language !== 'sql';
+    if (mode === 'run' && interactive) {
+      setTerms((all) => ({ ...all, [taskId]: (all[taskId] ?? []).map((x) => (x.id === submissionId ? { ...x, result } : x)) }));
+      return;
+    }
+    if (mode === 'grade' && terminal) setTerms((all) => ({ ...all, [taskId]: [...(all[taskId] ?? []), { id: submissionId, segs: [], grade: result }].slice(-30) }));
+    setRuns((r) => ({
+      ...r,
+      [taskId]: { ...r[taskId], busy: false, ...(mode === 'grade' ? { grade: result, output: result } : { output: result }) },
+    }));
+  }
+
+  /** Run the program in the console: its output streams in, the student types its input. */
+  const runInteractive = async (taskId: number) => {
+    const code = taskText(taskId) ?? '';
+    setRuns((r) => ({ ...r, [taskId]: { ...r[taskId], error: null } }));
+    setTerms((all) => ({ ...all, [taskId]: [...(all[taskId] ?? []), { id: null, segs: [] }].slice(-30) }));
+    const setLast = (p: Partial<TermSession>) => setTerms((all) => {
+      const list = all[taskId] ?? [];
+      return { ...all, [taskId]: list.map((x, i) => (i === list.length - 1 ? { ...x, ...p } : x)) };
+    });
+    const started = (async () => {
+      try {
+        const res = await withCode(() => snapshot(taskId, true), (seq) =>
+          api<{ submissionId: number }>('POST', `/student/tasks/${taskId}/run`, { code, stdin: '', seq, interactive: true }));
+        pending.current.set(res.submissionId, { taskId, mode: 'run', interactive: true });
+        const early = earlyOut.current.get(res.submissionId) ?? [];
+        earlyOut.current.delete(res.submissionId);
+        setLast({ id: res.submissionId, segs: early });
+        return res.submissionId;
+      } catch (e) {
+        setLast({ error: e instanceof ApiError ? e : new ApiError(0, 'error.internal') });
+        return null;
+      }
+    })();
+    runIds.current.set(taskId, started);
+    await started;
+  };
+
+  const termInput = async (taskId: number, data: string, eof: boolean) => {
+    if (data) {
+      setTerms((all) => {
+        const list = all[taskId] ?? [];
+        return { ...all, [taskId]: list.map((x, i) => (i === list.length - 1 ? { ...x, segs: appendSeg(x.segs, { k: 'i', t: data }) } : x)) };
+      });
+    }
+    const id = await runIds.current.get(taskId);
+    if (id) await api('POST', `/student/runs/${id}/input`, { data, eof }).catch(() => {});
+  };
+
+  const termStop = async (taskId: number) => {
+    const id = await runIds.current.get(taskId);
+    if (id) await api('POST', `/student/runs/${id}/stop`).catch(() => {});
+  };
+
+  /** Empty the console; a program that still runs keeps running (its output so far is gone). */
+  const termClear = (taskId: number) => setTerms((all) => {
+    const last = all[taskId]?.[all[taskId]!.length - 1];
+    return { ...all, [taskId]: sessionRunning(last) ? [{ ...last!, segs: [] }] : [] };
+  });
+
   const start = async (taskId: number, mode: 'run' | 'grade', stdin: string) => {
+    const t0 = tasks.find((x) => x.id === taskId);
+    if (mode === 'run' && t0?.kind === 'code' && t0.language !== 'sql') return runInteractive(taskId);
     const code = taskText(taskId) ?? '';
     setRuns((r) => ({ ...r, [taskId]: { ...r[taskId], busy: true, error: null } }));
     try {
-      flush();
-      const res = mode === 'run'
-        ? await api<{ submissionId: number }>('POST', `/student/tasks/${taskId}/run`, { code, stdin })
-        : await api<{ submissionId: number }>('POST', `/student/tasks/${taskId}/submit`, { code });
+      const res = await withCode(() => snapshot(taskId, true), (seq) => mode === 'run'
+        ? api<{ submissionId: number }>('POST', `/student/tasks/${taskId}/run`, { code, stdin, seq })
+        : api<{ submissionId: number }>('POST', `/student/tasks/${taskId}/submit`, { code, seq }));
       pending.current.set(res.submissionId, { taskId, mode });
       if (mode === 'grade') {
         setRuns((r) => ({ ...r, [taskId]: { ...r[taskId], busy: true, cooldownUntil: Date.now() + exam.submitCooldownS * 1000 } }));
@@ -232,8 +325,12 @@ export function Exam({ data, studentName, online, onEnded }: { data: ExamData; s
                 key={task.id}
                 task={task}
                 state={runs[task.id]}
+                sessions={terms[task.id]}
                 onRun={(stdin) => start(task.id, 'run', stdin)}
                 onSubmit={() => start(task.id, 'grade', '')}
+                onInput={(data, eof) => void termInput(task.id, data, eof)}
+                onStop={() => void termStop(task.id)}
+                onClear={() => termClear(task.id)}
               />
             </>
           )}
@@ -263,6 +360,22 @@ export function Exam({ data, studentName, online, onEnded }: { data: ExamData; s
       )}
     </div>
   );
+}
+
+/** Most console text kept per run; older output scrolls away, as in a terminal. */
+const SESSION_TEXT_LIMIT = 200_000;
+
+function appendSeg(segs: Seg[], seg: Seg): Seg[] {
+  const last = segs[segs.length - 1];
+  const out = last && last.k === seg.k ? [...segs.slice(0, -1), { k: seg.k, t: last.t + seg.t }] : [...segs, seg];
+  let total = out.reduce((n, x) => n + x.t.length, 0);
+  while (total > SESSION_TEXT_LIMIT && out.length) {
+    const cut = Math.min(out[0]!.t.length, total - SESSION_TEXT_LIMIT);
+    out[0] = { ...out[0]!, t: out[0]!.t.slice(cut) };
+    total -= cut;
+    if (!out[0]!.t) out.shift();
+  }
+  return out;
 }
 
 function SaveState({ state }: { state?: TaskRunState }) {

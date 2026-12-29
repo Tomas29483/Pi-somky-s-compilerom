@@ -1,0 +1,111 @@
+{
+  "format": "pisomky-questions",
+  "version": 1,
+  "questions": [
+    {
+      "topic": "Python – teória",
+      "tags": [
+        "operátory"
+      ],
+      "kind": "fill",
+      "title": "Celočíselné delenie",
+      "body": "Čo vypíše príkaz print(17 // 5)?",
+      "points": 1,
+      "correct": [
+        "3"
+      ],
+      "language": null,
+      "starterCode": null,
+      "referenceSolution": null,
+      "inputBounds": null,
+      "timeLimitMs": null,
+      "memoryLimitKb": null,
+      "sqlTemplate": null,
+      "choices": null,
+      "tests": []
+    },
+    {
+      "topic": "Python – teória",
+      "tags": [
+        "typy"
+      ],
+      "kind": "choice",
+      "title": "Typ výsledku input()",
+      "body": "Akého typu je hodnota, ktorú vráti funkcia input()?",
+      "points": 1,
+      "choices": [
+        "int",
+        "str",
+        "float",
+        "list"
+      ],
+      "correct": [
+        1
+      ],
+      "language": null,
+      "starterCode": null,
+      "referenceSolution": null,
+      "inputBounds": null,
+      "timeLimitMs": null,
+      "memoryLimitKb": null,
+      "sqlTemplate": null,
+      "tests": []
+    },
+    {
+      "topic": "Python – teória",
+      "tags": [
+        "cykly"
+      ],
+      "kind": "choice",
+      "title": "Koľkokrát prebehne cyklus",
+      "body": "Koľkokrát sa vykoná telo cyklu for i in range(2, 10, 3)?",
+      "points": 1,
+      "choices": [
+        "2",
+        "3",
+        "4",
+        "8"
+      ],
+      "correct": [
+        1
+      ],
+      "language": null,
+      "starterCode": null,
+      "referenceSolution": null,
+      "inputBounds": null,
+      "timeLimitMs": null,
+      "memoryLimitKb": null,
+      "sqlTemplate": null,
+      "tests": []
+    },
+    {
+      "topic": "SQL – teória",
+      "tags": [
+        "where",
+        "having"
+      ],
+      "kind": "choice",
+      "title": "WHERE a HAVING",
+      "body": "Ktoré tvrdenia sú pravdivé? (Môže ich byť viac.)",
+      "points": 2,
+      "choices": [
+        "WHERE filtruje riadky pred zoskupením",
+        "HAVING filtruje skupiny po GROUP BY",
+        "HAVING sa nedá použiť s agregačnými funkciami",
+        "WHERE môže obsahovať COUNT(*)"
+      ],
+      "correct": [
+        0,
+        1
+      ],
+      "language": null,
+      "starterCode": null,
+      "referenceSolution": null,
+      "inputBounds": null,
+      "timeLimitMs": null,
+      "memoryLimitKb": null,
+      "sqlTemplate": null,
+      "tests": []
+    }
+  ]
+}

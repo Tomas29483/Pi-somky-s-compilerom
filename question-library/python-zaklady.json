@@ -1,0 +1,325 @@
+{
+  "format": "pisomky-questions",
+  "version": 1,
+  "questions": [
+    {
+      "topic": "Cykly",
+      "tags": [
+        "for",
+        "súčet",
+        "zoznam"
+      ],
+      "kind": "code",
+      "title": "Súčet čísel",
+      "body": "Na prvom riadku je počet čísel n, na druhom riadku n celých čísel oddelených medzerou.\nVypíš ich súčet.\n\nPríklad:\nvstup:\n3\n1 2 3\nvýstup:\n6",
+      "points": 3,
+      "language": "python",
+      "starterCode": null,
+      "referenceSolution": "n = int(input())\ncisla = list(map(int, input().split()))\nprint(sum(cisla))\n",
+      "inputBounds": [
+        {
+          "name": "n",
+          "type": "int",
+          "min": 1,
+          "max": 1000
+        },
+        {
+          "name": "čísla",
+          "type": "list",
+          "min": -1000,
+          "max": 1000,
+          "count": "n"
+        }
+      ],
+      "timeLimitMs": null,
+      "memoryLimitKb": null,
+      "sqlTemplate": null,
+      "tests": [
+        {
+          "hidden": false,
+          "input": "3\n1 2 3\n",
+          "expectedOutput": "6\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": false,
+          "input": "1\n7\n",
+          "expectedOutput": "7\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": false,
+          "input": "5\n10 20 30 40 50\n",
+          "expectedOutput": "150\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": true,
+          "input": "4\n-5 -10 3 2\n",
+          "expectedOutput": "-10\n",
+          "compareMode": "trim",
+          "hint": "Pozor na záporné čísla."
+        },
+        {
+          "hidden": true,
+          "input": "1\n-1000\n",
+          "expectedOutput": "-1000\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": true,
+          "input": "6\n1000 1000 1000 1000 1000 1000\n",
+          "expectedOutput": "6000\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": true,
+          "input": "3\n0 0 0\n",
+          "expectedOutput": "0\n",
+          "compareMode": "trim",
+          "hint": null
+        }
+      ]
+    },
+    {
+      "topic": "Cykly",
+      "tags": [
+        "max",
+        "zoznam"
+      ],
+      "kind": "code",
+      "title": "Najväčšie číslo",
+      "body": "Na prvom riadku je počet čísel n, na druhom riadku n celých čísel oddelených medzerou.\nVypíš najväčšie z nich. Nepoužívaj funkciu max().\n\nPríklad:\nvstup:\n4\n3 9 2 5\nvýstup:\n9",
+      "points": 4,
+      "language": "python",
+      "starterCode": null,
+      "referenceSolution": "n = int(input())\ncisla = list(map(int, input().split()))\nnaj = cisla[0]\nfor c in cisla:\n    if c > naj:\n        naj = c\nprint(naj)\n",
+      "inputBounds": [
+        {
+          "name": "n",
+          "type": "int",
+          "min": 1,
+          "max": 1000
+        },
+        {
+          "name": "čísla",
+          "type": "list",
+          "min": -1000,
+          "max": 1000,
+          "count": "n"
+        }
+      ],
+      "timeLimitMs": null,
+      "memoryLimitKb": null,
+      "sqlTemplate": null,
+      "tests": [
+        {
+          "hidden": false,
+          "input": "4\n3 9 2 5\n",
+          "expectedOutput": "9\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": false,
+          "input": "1\n42\n",
+          "expectedOutput": "42\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": false,
+          "input": "3\n7 7 1\n",
+          "expectedOutput": "7\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": true,
+          "input": "3\n-5 -2 -9\n",
+          "expectedOutput": "-2\n",
+          "compareMode": "trim",
+          "hint": "Čo ak sú všetky čísla záporné? Nezačínaj s nulou."
+        },
+        {
+          "hidden": true,
+          "input": "5\n1 2 3 4 5\n",
+          "expectedOutput": "5\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": true,
+          "input": "5\n5 4 3 2 1\n",
+          "expectedOutput": "5\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": true,
+          "input": "2\n-1000 1000\n",
+          "expectedOutput": "1000\n",
+          "compareMode": "trim",
+          "hint": null
+        }
+      ]
+    },
+    {
+      "topic": "Cykly",
+      "tags": [
+        "range",
+        "párne"
+      ],
+      "kind": "code",
+      "title": "Párne čísla do n",
+      "body": "Na vstupe je celé číslo n. Vypíš všetky párne čísla od 2 do n (vrátane), každé na nový riadok.\nAk také číslo nie je, nevypíš nič.\n\nPríklad:\nvstup:\n7\nvýstup:\n2\n4\n6",
+      "points": 3,
+      "language": "python",
+      "starterCode": null,
+      "referenceSolution": "n = int(input())\nfor i in range(2, n + 1, 2):\n    print(i)\n",
+      "inputBounds": [
+        {
+          "name": "n",
+          "type": "int",
+          "min": 0,
+          "max": 1000
+        }
+      ],
+      "timeLimitMs": null,
+      "memoryLimitKb": null,
+      "sqlTemplate": null,
+      "tests": [
+        {
+          "hidden": false,
+          "input": "7\n",
+          "expectedOutput": "2\n4\n6\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": false,
+          "input": "2\n",
+          "expectedOutput": "2\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": false,
+          "input": "10\n",
+          "expectedOutput": "2\n4\n6\n8\n10\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": true,
+          "input": "1\n",
+          "expectedOutput": "",
+          "compareMode": "trim",
+          "hint": "Pre n menšie ako 2 sa nevypíše nič."
+        },
+        {
+          "hidden": true,
+          "input": "0\n",
+          "expectedOutput": "",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": true,
+          "input": "100\n",
+          "expectedOutput": "2\n4\n6\n8\n10\n12\n14\n16\n18\n20\n22\n24\n26\n28\n30\n32\n34\n36\n38\n40\n42\n44\n46\n48\n50\n52\n54\n56\n58\n60\n62\n64\n66\n68\n70\n72\n74\n76\n78\n80\n82\n84\n86\n88\n90\n92\n94\n96\n98\n100\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": true,
+          "input": "3\n",
+          "expectedOutput": "2\n",
+          "compareMode": "trim",
+          "hint": null
+        }
+      ]
+    },
+    {
+      "topic": "Reťazce",
+      "tags": [
+        "reťazec",
+        "palindróm"
+      ],
+      "kind": "code",
+      "title": "Palindróm",
+      "body": "Na vstupe je jedno slovo z malých písmen. Vypíš ANO, ak sa číta rovnako odpredu aj odzadu, inak NIE.\n\nPríklad:\nvstup:\nkajak\nvýstup:\nANO",
+      "points": 3,
+      "language": "python",
+      "starterCode": null,
+      "referenceSolution": "s = input().strip()\nprint(\"ANO\" if s == s[::-1] else \"NIE\")\n",
+      "inputBounds": [
+        {
+          "name": "slovo",
+          "type": "text",
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "timeLimitMs": null,
+      "memoryLimitKb": null,
+      "sqlTemplate": null,
+      "tests": [
+        {
+          "hidden": false,
+          "input": "kajak\n",
+          "expectedOutput": "ANO\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": false,
+          "input": "python\n",
+          "expectedOutput": "NIE\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": false,
+          "input": "a\n",
+          "expectedOutput": "ANO\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": true,
+          "input": "ab\n",
+          "expectedOutput": "NIE\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": true,
+          "input": "abba\n",
+          "expectedOutput": "ANO\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": true,
+          "input": "abca\n",
+          "expectedOutput": "NIE\n",
+          "compareMode": "trim",
+          "hint": null
+        },
+        {
+          "hidden": true,
+          "input": "aaaaaaaaab\n",
+          "expectedOutput": "NIE\n",
+          "compareMode": "trim",
+          "hint": null
+        }
+      ]
+    }
+  ]
+}

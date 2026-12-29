@@ -2,12 +2,19 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { ApiError, deps, principal, requireRole } from '../app.ts';
 import type { JobMode, JobResult } from '../../runner/jobs.ts';
-import { reconstructDrafts } from '../../../../shared/src/telemetry.ts';
+import { reconstructDrafts, typedText } from '../../../../shared/src/telemetry.ts';
+import type { Principal } from '../../auth/sessions.ts';
 
 const Id = z.coerce.number().int().positive();
-const RunBody = z.object({ code: z.string().max(200_000), stdin: z.string().max(1_000_000).default('') });
-const SubmitBody = z.object({ code: z.string().max(200_000) });
-const FinishBody = z.object({ code: z.record(z.string(), z.string().max(200_000)).default({}) });
+/** seq of the app's last telemetry event when the request was made (the code must be recorded by then) */
+const Seq = z.number().int().nonnegative().optional();
+/** interactive: the console is a terminal (the program's input is typed while it runs); otherwise stdin is all of it up front */
+const RunBody = z.object({ code: z.string().max(200_000), stdin: z.string().max(1_000_000).default(''), seq: Seq, interactive: z.boolean().default(false) });
+const InputBody = z.object({ data: z.string().max(64 * 1024).default(''), eof: z.boolean().default(false) });
+const SubmitBody = z.object({ code: z.string().max(200_000), seq: Seq });
+const FinishBody = z.object({ code: z.record(z.string(), z.string().max(200_000)).default({}), seq: Seq });
+
+const norm = (s: string) => s.replace(/\r\n?/g, '\n');
 const AnswerBody = z.object({ answer: z.union([z.array(z.number().int().min(0).max(25)).max(26), z.string().max(10_000)]) });
 
 interface ExamRow { id: number; show_tests_panel: number; submit_cooldown_s: number }
@@ -35,6 +42,21 @@ export async function studentRoutes(app: FastifyInstance) {
   const db = d.db;
   app.addHook('preHandler', requireRole('student'));
 
+  // Only the app may use the exam: every request needs the session's live connection (the
+  // app's websocket, which carries the telemetry). Right after login and while the app
+  // reconnects the request waits for it a little. A login that never had one is flagged once.
+  const flaggedNoLive = new Set<string>();
+  app.addHook('preHandler', async (req) => {
+    const p = principal(req);
+    if (await d.hub.until(() => d.hub.connected(p.sessionId), d.config.liveWaitMs)) return;
+    if (!d.hub.wasConnected(p.sessionId) && !flaggedNoLive.has(p.sessionId)
+      && !(await db.one('SELECT 1 FROM telemetry_events WHERE session_id = ? LIMIT 1', [p.sessionId]))) {
+      flaggedNoLive.add(p.sessionId);
+      await d.hub.flagForStudent(p.accountId, 'no_live_connection', 3, { request: `${req.method} ${req.routeOptions.url}` });
+    }
+    throw new ApiError(428, 'error.connection.required');
+  });
+
   async function openExam(classId: number): Promise<ExamRow> {
     const e = await db.one<ExamRow>(
       "SELECT id, show_tests_panel, submit_cooldown_s FROM exams WHERE class_id = ? AND status = 'open' ORDER BY opened_at DESC LIMIT 1",
@@ -51,10 +73,51 @@ export async function studentRoutes(app: FastifyInstance) {
     return e;
   }
   async function taskIn(examId: number, taskId: number) {
-    const t = await db.one<{ id: number; kind: string; language: string | null; choices: unknown }>(
-      'SELECT id, kind, language, choices FROM tasks WHERE id = ? AND exam_id = ?', [taskId, examId]);
+    const t = await db.one<{ id: number; kind: string; language: string | null; choices: unknown; starter_code: string | null }>(
+      'SELECT id, kind, language, choices, starter_code FROM tasks WHERE id = ? AND exam_id = ?', [taskId, examId]);
     if (!t) throw new ApiError(404, 'error.task.not_found');
     return t;
+  }
+
+  /** Waits until the app's telemetry up to `seq` is stored, so the code in the request is in it. */
+  async function telemetryUpTo(p: Principal, seq: number | undefined) {
+    if (seq === undefined) throw new ApiError(426, 'error.client.outdated');
+    if (!(await d.hub.until(() => d.hub.storedSeq(p.sessionId) >= seq, d.config.liveWaitMs))) {
+      throw new ApiError(409, 'error.code.out_of_sync');
+    }
+  }
+
+  /**
+   * What the app recorded for a code task: its current text (snapshots and edits, as for drafts;
+   * null if the task was never recorded) and the text its edits alone produce from the starter code.
+   */
+  async function recorded(studentId: number, examId: number, t: { id: number; starter_code: string | null }) {
+    const rows = await db.all<{ type: string; taskId: number | null; data: unknown }>(
+      `SELECT type, task_id AS taskId, payload AS data FROM telemetry_events
+        WHERE student_id = ? AND exam_id = ? AND task_id = ? AND type IN ('edit', 'snapshot') ORDER BY id`,
+      [studentId, examId, t.id]);
+    return { text: reconstructDrafts(rows).get(t.id) ?? null, typed: typedText(t.starter_code ?? '', rows) };
+  }
+
+  /** Code that was not typed in the app (it only ever arrived in a snapshot or the request): flagged once per task. */
+  const flaggedMismatch = new Set<string>();
+  async function flagMismatch(examId: number, studentId: number, taskId: number, details: Record<string, unknown>) {
+    const key = `${examId}:${studentId}:${taskId}`;
+    if (flaggedMismatch.has(key)) return;
+    flaggedMismatch.add(key);
+    await d.hub.flag(examId, studentId, 'code_mismatch', 3, { taskId, ...details });
+  }
+
+  /** Run and submit take only the code the app recorded; anything else is refused. */
+  async function requireRecorded(p: Principal, examId: number, t: { id: number; starter_code: string | null }, code: string, seq: number | undefined) {
+    await telemetryUpTo(p, seq);
+    const r = await recorded(p.accountId, examId, t);
+    if (r.text === null || norm(code) !== norm(r.text)) {
+      // the app records a snapshot and retries once (it fixes a document that drifted);
+      // a request with code the app never had stays refused
+      throw new ApiError(409, 'error.code.out_of_sync');
+    }
+    if (norm(code) !== norm(r.typed)) await flagMismatch(examId, p.accountId, t.id, { sentLength: code.length, typedLength: r.typed.length });
   }
 
   app.get('/exam', async (req) => {
@@ -84,9 +147,36 @@ export async function studentRoutes(app: FastifyInstance) {
     const t = await taskIn(e.id, Id.parse((req.params as { id: string }).id));
     if (t.kind !== 'code') throw new ApiError(400, 'error.task.not_code');
     const b = RunBody.parse(req.body);
+    await requireRecorded(p, e.id, t, b.code, b.seq);
+    if (b.interactive && t.language !== 'sql') {
+      // a program still running is stopped: Run again = restart
+      const lim = await db.one<{ time_limit_ms: number | null; memory_limit_kb: number | null }>(
+        'SELECT time_limit_ms, memory_limit_kb FROM tasks WHERE id = ?', [t.id]);
+      const id = await d.terminals.start(p.accountId, t.id, t.language as 'python' | 'php' | 'csharp', b.code, {
+        timeSec: lim?.time_limit_ms ? lim.time_limit_ms / 1000 : undefined, memKb: lim?.memory_limit_kb ?? undefined,
+      });
+      return reply.code(202).send({ submissionId: id, interactive: true });
+    }
     if (d.jobs.isBusy(p.accountId)) throw new ApiError(429, 'error.runner.busy');
     const id = await d.jobs.enqueue(p.accountId, t.id, 'run', b.code, b.stdin);
     return reply.code(202).send({ submissionId: id });
+  });
+
+  /** What the student typed into the console of a running program (usually one line). */
+  app.post('/runs/:id/input', async (req) => {
+    const p = principal(req);
+    const b = InputBody.parse(req.body);
+    if (!d.terminals.input(p.accountId, Id.parse((req.params as { id: string }).id), b.data, b.eof)) {
+      throw new ApiError(409, 'error.runner.not_running');
+    }
+    return { ok: true };
+  });
+
+  /** The student stops their running program (Ctrl+C or the Stop button). */
+  app.post('/runs/:id/stop', async (req) => {
+    const p = principal(req);
+    d.terminals.stop(p.accountId, Id.parse((req.params as { id: string }).id));
+    return { ok: true };
   });
 
   app.post('/tasks/:id/submit', async (req, reply) => {
@@ -95,6 +185,7 @@ export async function studentRoutes(app: FastifyInstance) {
     const t = await taskIn(e.id, Id.parse((req.params as { id: string }).id));
     if (t.kind !== 'code') throw new ApiError(400, 'error.task.not_code');
     const b = SubmitBody.parse(req.body);
+    await requireRecorded(p, e.id, t, b.code, b.seq);
     const last = await db.one<{ ago: number }>(
       `SELECT TIMESTAMPDIFF(MICROSECOND, created_at, CURRENT_TIMESTAMP(3)) / 1e6 AS ago FROM submissions
         WHERE student_id = ? AND task_id = ? AND mode = 'grade' ORDER BY id DESC LIMIT 1`, [p.accountId, t.id]);
@@ -129,15 +220,20 @@ export async function studentRoutes(app: FastifyInstance) {
     const p = principal(req);
     const e = await activeExam(p.classId!, p.accountId);
     const b = FinishBody.parse(req.body);
+    await telemetryUpTo(p, b.seq);
     const tasks = await db.all<{ id: number; starter_code: string | null }>(
       "SELECT id, starter_code FROM tasks WHERE exam_id = ? AND kind = 'code'", [e.id]);
     await db.exec('INSERT IGNORE INTO exam_finishes (exam_id, student_id) VALUES (?, ?)', [e.id, p.accountId]);
     for (const t of tasks) {
-      let code: string | undefined = b.code[String(t.id)];
-      // nothing in the editor (e.g. an old client): the latest code the student ran or submitted
-      code ??= (await db.one<{ code: string }>(
+      // graded: the text the app recorded; a task never opened keeps the latest code run or submitted
+      const r = await recorded(p.accountId, e.id, t);
+      const code = r.text ?? (await db.one<{ code: string }>(
         "SELECT code FROM submissions WHERE student_id = ? AND task_id = ? AND mode IN ('run','grade') ORDER BY id DESC LIMIT 1",
         [p.accountId, t.id]))?.code;
+      const sent = b.code[String(t.id)];
+      if (r.text !== null && ((sent !== undefined && norm(sent) !== norm(r.text)) || norm(r.text) !== norm(r.typed))) {
+        await flagMismatch(e.id, p.accountId, t.id, { sentLength: sent?.length ?? null, typedLength: r.typed.length, atFinish: true });
+      }
       if (!code?.trim() || code === (t.starter_code ?? '')) continue;
       await d.jobs.enqueue(p.accountId, t.id, 'final', code, null);
     }

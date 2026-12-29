@@ -96,7 +96,7 @@ export class JobQueue {
   /** Re-run jobs that were queued or running when the server stopped. */
   async recover(): Promise<number> {
     const rows = await this.db.all<{ id: number; student_id: number; task_id: number; mode: JobMode; code: string; stdin: string | null }>(
-      "SELECT id, student_id, task_id, mode, code, stdin FROM submissions WHERE status IN ('queued','running') ORDER BY id",
+      "SELECT id, student_id, task_id, mode, code, stdin FROM submissions WHERE status IN ('queued','running') AND interactive = 0 ORDER BY id",
     );
     for (const r of rows) this.start(r.id, r.student_id, r.task_id, r.mode, r.code, r.stdin);
     return rows.length;

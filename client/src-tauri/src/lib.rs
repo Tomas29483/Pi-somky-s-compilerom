@@ -36,8 +36,8 @@ fn disconnect(app: AppHandle, state: State<'_, AppState>) {
 }
 
 #[tauri::command]
-fn telemetry(state: State<'_, AppState>, events: Vec<IncomingEvent>) {
-    state.net.push(events);
+fn telemetry(state: State<'_, AppState>, events: Vec<IncomingEvent>) -> u64 {
+    state.net.push(events)
 }
 
 #[tauri::command]

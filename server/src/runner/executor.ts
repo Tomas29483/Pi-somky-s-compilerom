@@ -1,6 +1,7 @@
 // Runs one job (own-input run, or grading against tests) in one isolate box.
 import { readFile, writeFile, open } from 'node:fs/promises';
 import { join } from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
 import { Isolate, BoxPool, type Meta, type RunStatus } from './isolate.ts';
 import { Toolchains, type SandboxLanguage, type RunLimitsOverride, type Step } from './languages.ts';
 import { outputMatches, type CompareMode } from './compare.ts';
@@ -34,7 +35,25 @@ export interface RunResult {
   timeSec: number;
   memKb: number;
   exitCode: number | null;
+  /** interactive console run (the student typed the input while it ran) */
+  interactive?: boolean;
+  /** the student stopped it */
+  stopped?: boolean;
+  /** printed more than TERMINAL_OUTPUT_LIMIT and was stopped */
+  outputLimit?: boolean;
 }
+
+/** What the interactive console sends in and gets out of a running program. */
+export interface TerminalIo {
+  output(stream: 'out' | 'err', text: string): void;
+  /** the program runs: from now on input goes to it */
+  attach(control: { write(text: string): void; end(): void; kill(): void }): void;
+  /** stopped before the program started (e.g. while compiling) */
+  readonly cancelled: boolean;
+}
+
+/** An interactive program that prints more than this is stopped (an endless print loop). */
+export const TERMINAL_OUTPUT_LIMIT = 1024 * 1024;
 
 export interface GradeResult {
   phase: 'grade';
@@ -103,21 +122,24 @@ export class Executor {
   readonly isolate: Isolate;
   readonly pool: BoxPool;
   readonly toolchains: Toolchains;
+  /** boxes for interactive console runs, which can wait minutes for the student's input */
+  readonly terminalPool: BoxPool;
 
-  constructor(isolate: Isolate, pool: BoxPool, toolchains: Toolchains) {
+  constructor(isolate: Isolate, pool: BoxPool, toolchains: Toolchains, terminalPool?: BoxPool) {
     this.isolate = isolate;
     this.pool = pool;
     this.toolchains = toolchains;
+    this.terminalPool = terminalPool ?? pool;
   }
 
-  private async withBox<T>(fn: (boxId: number, dir: string) => Promise<T>): Promise<T> {
-    const boxId = await this.pool.acquire();
+  private async withBox<T>(fn: (boxId: number, dir: string) => Promise<T>, pool = this.pool): Promise<T> {
+    const boxId = await pool.acquire();
     try {
       const dir = await this.isolate.init(boxId);
       return await fn(boxId, dir);
     } finally {
       await this.isolate.cleanup(boxId).catch(() => {});
-      this.pool.release(boxId);
+      pool.release(boxId);
     }
   }
 
@@ -167,6 +189,66 @@ export class Executor {
         exitCode: meta.exitCode,
       };
     });
+  }
+
+  /**
+   * The console as a real terminal: compile, then run the program with its standard streams
+   * connected to the student's console. Output is passed on as it comes; what the student types
+   * goes to the program's stdin. CPU time and memory limits are the task's; the wall-clock limit
+   * is long (the program may wait for input), the student can stop it any time.
+   */
+  runInteractive(lang: SandboxLanguage, code: string, wallSec: number, io: TerminalIo, o?: RunLimitsOverride): Promise<CompileFailure | RunResult> {
+    return this.withBox(async (boxId, dir) => {
+      const stoppedEarly = (): RunResult => ({ phase: 'run', ok: false, verdict: 'OK', stdout: '', stderr: '', timeSec: 0, memKb: 0, exitCode: null, interactive: true, stopped: true });
+      if (io.cancelled) return stoppedEarly();
+      const { fail, run } = await this.prepare(boxId, dir, lang, code, o);
+      if (fail) return fail;
+      if (io.cancelled) return stoppedEarly();
+      // Python buffers stdout written to a pipe; -u streams it (PYTHONUNBUFFERED would be ignored under -I)
+      const cmd = lang === 'python' ? [run.cmd[0]!, '-u', ...run.cmd.slice(1)] : run.cmd;
+      const { child, exit } = await this.isolate.spawn({ boxId, cmd, limits: { ...run.limits, wallSec }, dirs: run.dirs, env: run.env });
+      let stopped = false;
+      let outputLimit = false;
+      let total = 0;
+      const kept = { out: '', err: '' };
+      const kill = () => { if (child.exitCode === null) child.kill('SIGTERM'); };
+      child.stdin.on('error', () => {}); // the program may exit without reading its input
+      for (const [stream, pipe] of [['out', child.stdout], ['err', child.stderr]] as const) {
+        const dec = new StringDecoder('utf8');
+        pipe.on('data', (buf: Buffer) => {
+          if (outputLimit) return;
+          total += buf.length;
+          const text = dec.write(buf);
+          if (kept[stream].length < OUTPUT_CAP) kept[stream] += text.slice(0, OUTPUT_CAP - kept[stream].length);
+          if (text) io.output(stream, text);
+          if (total > TERMINAL_OUTPUT_LIMIT) {
+            outputLimit = true;
+            kill();
+          }
+        });
+      }
+      io.attach({
+        write: (text) => { if (child.stdin.writable) child.stdin.write(text); },
+        end: () => child.stdin.end(),
+        kill: () => { stopped = true; kill(); },
+      });
+      const meta = await exit;
+      const stderr = kept.err;
+      const verdict = stopped || outputLimit ? 'OK' : meta ? refine(verdictOf(meta.status), stderr) : 'SE';
+      return {
+        phase: 'run',
+        ok: !stopped && !outputLimit && verdict === 'OK',
+        verdict,
+        stdout: kept.out,
+        stderr,
+        timeSec: meta?.timeSec ?? 0,
+        memKb: meta?.memKb ?? 0,
+        exitCode: stopped || outputLimit ? null : meta?.exitCode ?? null,
+        interactive: true,
+        ...(stopped ? { stopped: true } : {}),
+        ...(outputLimit ? { outputLimit: true } : {}),
+      };
+    }, this.terminalPool);
   }
 
   /** The teacher's reference solution: compile once, run every input, keep outputs and usage. */

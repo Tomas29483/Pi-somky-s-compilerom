@@ -9,7 +9,7 @@ export function BoundsView({ bounds }: { bounds: InputBound[] }) {
   return (
     <div className="bounds">
       <strong>{t('bounds.title')}</strong> <span className="muted small">{t('bounds.help')}</span>
-      <ol>{bounds.map((b, i) => <li key={i}>{t(`bounds.${b.type}`, boundParts(b))}</li>)}</ol>
+      <ol>{bounds.map((b, i) => <li key={i}>{t(`bounds.${b.type}`, boundParts(b, t('bounds.decimalMark')))}</li>)}</ol>
     </div>
   );
 }

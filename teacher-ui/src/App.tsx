@@ -12,6 +12,7 @@ import { ExamLive } from './pages/ExamLive.tsx';
 import { Results } from './pages/Results.tsx';
 import { Replay } from './pages/Replay.tsx';
 import { Docs } from './pages/Docs.tsx';
+import { Library } from './pages/Library.tsx';
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -40,6 +41,7 @@ export function App() {
   const [section, id, sub, sid] = route;
   let page;
   if (section === 'docs') page = <Docs />;
+  else if (section === 'library') page = <Library />;
   else if (section === 'classes' && id) page = <ClassDetail classId={Number(id)} />;
   else if (section === 'classes') page = <Classes />;
   else if (section === 'exams' && id === 'new') page = <ExamEditor />;
@@ -54,8 +56,9 @@ export function App() {
       <header className="topbar">
         <a className="brand" href="#/exams">{t('teacher.app.title')}</a>
         <nav>
-          <a href="#/exams" className={section !== 'classes' && section !== 'docs' ? 'active' : ''}>{t('teacher.nav.exams')}</a>
+          <a href="#/exams" className={!['classes', 'docs', 'library'].includes(section ?? '') ? 'active' : ''}>{t('teacher.nav.exams')}</a>
           <a href="#/classes" className={section === 'classes' ? 'active' : ''}>{t('teacher.nav.classes')}</a>
+          <a href="#/library" className={section === 'library' ? 'active' : ''}>{t('teacher.nav.library')}</a>
           <a href="#/docs" className={section === 'docs' ? 'active' : ''}>{t('teacher.nav.docs')}</a>
         </nav>
         <div className="spacer" />

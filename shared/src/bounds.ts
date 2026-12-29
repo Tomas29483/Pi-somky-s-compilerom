@@ -113,8 +113,12 @@ export function generateInputs(bounds: InputBound[], n: number, existing: string
   return out;
 }
 
-/** Plain-text pieces for showing one range; the apps put them into their own translated sentences. */
-export function boundParts(b: InputBound): { name: string; min: string; max: string; count: string } {
-  const f = (v: number) => (b.type === 'decimal' ? String(v) : String(Math.trunc(v))).replace('-', '−');
+/**
+ * Plain-text pieces for showing one range; the apps put them into their own translated sentences.
+ * `decimalMark` is the language's decimal separator (translation key bounds.decimalMark, a comma in
+ * Slovak). Only the display uses it: the program's input always has a dot.
+ */
+export function boundParts(b: InputBound, decimalMark = '.'): { name: string; min: string; max: string; count: string } {
+  const f = (v: number) => (b.type === 'decimal' ? String(v).replace('.', decimalMark) : String(Math.trunc(v))).replace('-', '−');
   return { name: b.name.trim(), min: f(b.min), max: f(b.max), count: (b.count ?? '').trim() };
 }

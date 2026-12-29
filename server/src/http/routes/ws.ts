@@ -66,7 +66,7 @@ export async function wsRoutes(app: FastifyInstance) {
         examId = await d.hub.openExamFor(p.accountId);
         const r = await db.one<{ m: number | null }>('SELECT MAX(seq) AS m FROM telemetry_events WHERE session_id = ?', [p.sessionId]);
         expectedSeq = (r?.m ?? 0) + 1;
-        d.hub.add({ ws, sessionId: p.sessionId, studentId: p.accountId });
+        d.hub.add({ ws, sessionId: p.sessionId, studentId: p.accountId, stored: expectedSeq - 1 });
         await d.sessions.touch(p.sessionId);
         send({ t: 'ready', lastSeq: expectedSeq - 1 });
         return;
@@ -96,6 +96,7 @@ export async function wsRoutes(app: FastifyInstance) {
           'INSERT IGNORE INTO telemetry_events (session_id, student_id, exam_id, task_id, seq, type, client_ts, payload) VALUES ?',
           [rows]);
         expectedSeq = evs[evs.length - 1]!.seq + 1;
+        d.hub.stored(p.sessionId, expectedSeq - 1);
         send({ t: 'ack', upTo: expectedSeq - 1 });
         for (const e of evs) {
           let flags;
